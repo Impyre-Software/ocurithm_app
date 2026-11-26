@@ -192,6 +192,16 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
             isDark: isDark,
           ),
           _buildDivider(isDark: isDark),
+          if (state.selectedAssistantName != null) ...[
+            _buildDetailItem(
+              icon: Icons.people_alt_outlined,
+              title: 'Assistant',
+              value: state.selectedAssistantName!,
+              iconColor: Colorz.primaryColor,
+              isDark: isDark,
+            ),
+            _buildDivider(isDark: isDark),
+          ],
           _buildDetailItem(
             icon: Icons.person_outline,
             title: 'Patient',

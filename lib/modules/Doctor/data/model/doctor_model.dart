@@ -53,7 +53,9 @@ class Doctor {
       this.password,
       this.capability,
       this.isConsultant,
-      this.appointmentCommissionPercentage});
+      this.appointmentCommissionPercentage,
+      this.assistantCommissionPercentage,
+      this.userId});
 
   String? name;
   String? image;
@@ -73,6 +75,12 @@ class Doctor {
   /// Per-doctor override for the appointment commission split. Null means
   /// "not set" — falls through to the branch, then clinic, default.
   num? appointmentCommissionPercentage;
+
+  /// Commission when assisting another doctor's appointment (cycle 5).
+  num? assistantCommissionPercentage;
+
+  /// The linked user's id (read only), to tell whether the viewer is this doctor.
+  String? userId;
 
   String? id;
   String? error;
@@ -102,6 +110,10 @@ class Doctor {
       isConsultant: json["isConsultant"],
       appointmentCommissionPercentage:
           json["appointmentCommissionPercentage"],
+      assistantCommissionPercentage: json["assistantCommissionPercentage"],
+      userId: json["user"] is Map
+          ? (json["user"]["id"] ?? json["user"]["_id"])?.toString()
+          : json["user"]?.toString(),
     );
   }
 

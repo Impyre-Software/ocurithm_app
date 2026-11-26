@@ -289,6 +289,8 @@ class _SummaryCard extends StatelessWidget {
             ...summary.earningsByKind.entries
                 .map((entry) => AmountRow(_earningLabels[entry.key] ?? entry.key, formatMoney(entry.value))),
             AmountRow("Doctors' commission (context)", formatMoney(summary.doctorsCommission), muted: true),
+            if (summary.assistantsCommission > 0)
+              AmountRow('  of which assistants', formatMoney(summary.assistantsCommission), muted: true),
             if (summary.owedToSources > 0 || summary.dueFromSources > 0) ...[
               AmountRow('Owed to sources', formatMoney(summary.owedToSources), muted: true),
               AmountRow('Due from sources', formatMoney(summary.dueFromSources), muted: true),

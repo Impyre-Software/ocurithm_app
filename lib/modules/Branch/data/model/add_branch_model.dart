@@ -14,6 +14,7 @@ class AddBranchModel {
     this.clinic,
     this.workDays,
     this.defaultDoctorCommissionPercentage,
+    this.defaultAssistantCommissionPercentage,
     this.error,
   });
 
@@ -32,6 +33,9 @@ class AddBranchModel {
   /// Branch-level fallback for the doctor appointment commission split.
   /// Null means "not set" — falls through to the clinic default.
   num? defaultDoctorCommissionPercentage;
+
+  /// Branch default for the assistant doctor's commission (cycle 5).
+  num? defaultAssistantCommissionPercentage;
   String? error;
 
   factory AddBranchModel.fromJson(Map<String, dynamic> json) {
@@ -48,6 +52,8 @@ class AddBranchModel {
       workDays: json["workDays"] == null ? [] : List<dynamic>.from(json["workDays"]!.map((x) => x)),
       defaultDoctorCommissionPercentage:
           json["defaultDoctorCommissionPercentage"],
+      defaultAssistantCommissionPercentage:
+          json["defaultAssistantCommissionPercentage"],
       error: json["error"],
       clinic: json["clinic"] == null ? null : Clinic.fromJson(json["clinic"]),
     );
@@ -64,6 +70,8 @@ class AddBranchModel {
         "workDays": workDays?.map((x) => x).toList(),
         "defaultDoctorCommissionPercentage":
             defaultDoctorCommissionPercentage,
+        "defaultAssistantCommissionPercentage":
+            defaultAssistantCommissionPercentage,
       };
 }
 

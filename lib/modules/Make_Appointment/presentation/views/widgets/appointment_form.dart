@@ -28,6 +28,7 @@ import '../../../../Examination Type/presentation/manager/get_examination_types_
 
 import '../../../../../core/utils/colors.dart';
 import '../../../../../core/widgets/DropdownPackage.dart';
+import 'assistant_dropdown.dart';
 import '../../../../../core/widgets/height_spacer.dart';
 import '../../../../../generated/l10n.dart';
 import '../../../../Patient/data/model/patients_model.dart';
@@ -337,6 +338,8 @@ class _FormDataAppointmentState extends State<FormDataAppointment> {
                         _buildPatientDropdown(context, state),
                         const HeightSpacer(size: 15),
                         _buildDoctorDropdown(context, state),
+                        const HeightSpacer(size: 15),
+                        const AssistantDropdown(),
                         const HeightSpacer(size: 15),
                         _buildExaminationTypeDropdown(context, state),
                         const HeightSpacer(size: 15),

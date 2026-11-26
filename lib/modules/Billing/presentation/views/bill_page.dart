@@ -405,7 +405,8 @@ class _BillPageState extends State<BillPage> {
           _ledger(context, bill.transactions),
           Text(
             'The doctor and branch shares are posted at check-in'
-            '${bill.commissionPct > 0 ? ' (doctor commission ${bill.commissionPct}%)' : ''}; '
+            '${bill.commissionPct > 0 ? ' (doctor commission ${bill.commissionPct}%)' : ''}'
+            '${bill.assistantName != null ? ', assistant Dr. ${bill.assistantName} ${bill.assistantCommissionPct}%' : ''}; '
             'add-ons reach the branch when collected.',
             style: muted,
           ),

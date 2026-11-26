@@ -106,13 +106,15 @@ class _PatientFormViewState extends State<PatientFormView> {
   // (_addressController) into the single `address` the API stores.
   String _governorate = EgyptLocations.defaultGovernorate;
   String? _area;
+  bool _isAreaValid = true;
 
   bool get _isAddMode => widget.mode == PatientFormMode.add;
 
   String get _composedAddress => EgyptLocations.compose(
         governorate: _governorate,
         area: _area,
-        details: _addressController.text,
+        // No details field on registration any more (cycle 5).
+        details: null,
       );
   DateTime? _birthDate;
   String? _selectedGender;
@@ -840,13 +842,19 @@ class _PatientFormViewState extends State<PatientFormView> {
                 area: _area,
                 onGovernorateChanged: (value) => setState(() {
                   _governorate = value;
-                  // Areas belong to Alexandria.
+                  // Areas belong to their governorate; pick again.
                   _area = null;
                 }),
-                onAreaChanged: (value) => setState(() => _area = value),
+                onAreaChanged: (value) => setState(() {
+                  _area = value;
+                  _isAreaValid = true;
+                }),
+                areaError: _isAreaValid ? null : 'Choose or type an area',
               ),
-              const HeightSpacer(size: 12),
             ],
+            // Editing keeps the one free-text address; registration has no
+            // details field any more (cycle 5 item 5).
+            if (!_isAddMode)
             _buildCustomTextField(
               controller: _addressController,
               hintText:
@@ -856,7 +864,7 @@ class _PatientFormViewState extends State<PatientFormView> {
               // Always bordered as per request
               required: false,
               validator: (v) => null,
-              onChanged: _isAddMode ? (_) => setState(() {}) : null,
+              onChanged: null,
             ),
             if (_isAddMode && _composedAddress.isNotEmpty) ...[
               const SizedBox(height: 6),
@@ -1442,13 +1450,15 @@ class _PatientFormViewState extends State<PatientFormView> {
       _isNationalityValid = _selectedNationality != null;
       _isBirthDateValid = _birthDate != null;
       _isGenderValid = _selectedGender != null;
+      _isAreaValid = !_isAddMode || (_area?.trim().isNotEmpty ?? false);
     });
 
     if (!_isClinicValid ||
         !_isBranchValid ||
         !_isNationalityValid ||
         !_isBirthDateValid ||
-        !_isGenderValid) {
+        !_isGenderValid ||
+        !_isAreaValid) {
       return;
     }
 

@@ -53,16 +53,26 @@ class MakeAppointmentCubit
     // Selection Events
     on<SelectDoctorEvent>((event, emit) {
       state.selectedDoctor = event.doctor;
-      emit(state.copyWith(selectedDoctor: event.doctor));
+      // A new primary: the assistant is picked again (it can't be the primary).
+      emit(state.copyWith(
+          selectedDoctor: event.doctor, clearSelectedAssistant: true));
       add(ValidateFieldEvent('doctor', true));
     });
     on<SelectClinicEvent>((event, emit) {
       emit(state.copyWith(selectedClinic: event.clinic));
       add(ValidateFieldEvent('clinic', true));
     });
+    on<SelectAssistantEvent>((event, emit) {
+      emit(event.id == null
+          ? state.copyWith(clearSelectedAssistant: true)
+          : state.copyWith(
+              selectedAssistantId: event.id,
+              selectedAssistantName: event.name));
+    });
     on<SelectBranchEvent>((event, emit) {
       state.selectedBranch = event.branch;
-      emit(state.copyWith(selectedBranch: event.branch));
+      emit(state.copyWith(
+          selectedBranch: event.branch, clearSelectedAssistant: true));
       add(ValidateFieldEvent('branch', true));
     });
     on<SelectTimeEvent>(
@@ -138,6 +148,7 @@ class MakeAppointmentCubit
       var result = await makeAppointmentRepo.makeAppointment(
         model: MakeAppointmentModel(
           doctor: state.selectedDoctor?.id,
+          assistantDoctor: state.selectedAssistantId,
           branch: state.selectedBranch?.id,
           datetime: state.selectedTime?.toUtc(),
           // Sent only with a payment: alone, the API reads it as paid in full.

@@ -58,6 +58,7 @@ class _BranchFormDialogState extends State<BranchFormDialog> {
   final _addressController = TextEditingController();
   final _phoneController = TextEditingController();
   final _commissionController = TextEditingController();
+  final _assistantCommissionController = TextEditingController();
 
   List selectedDays = [];
   String openingTime = "08:00";
@@ -106,6 +107,7 @@ class _BranchFormDialogState extends State<BranchFormDialog> {
     _addressController.dispose();
     _phoneController.dispose();
     _commissionController.dispose();
+    _assistantCommissionController.dispose();
     super.dispose();
   }
 
@@ -151,6 +153,10 @@ class _BranchFormDialogState extends State<BranchFormDialog> {
       phone: _phoneController.text.trim(),
       defaultDoctorCommissionPercentage:
           commissionText.isEmpty ? null : num.tryParse(commissionText),
+      defaultAssistantCommissionPercentage:
+          _assistantCommissionController.text.trim().isEmpty
+              ? null
+              : num.tryParse(_assistantCommissionController.text.trim()),
     );
 
     // Dispatch appropriate event based on mode
@@ -259,6 +265,10 @@ class _BranchFormDialogState extends State<BranchFormDialog> {
                 _phoneController.text = state.branch?.phone ?? '';
                 _commissionController.text = state
                         .branch?.defaultDoctorCommissionPercentage
+                        ?.toString() ??
+                    '';
+                _assistantCommissionController.text = state
+                        .branch?.defaultAssistantCommissionPercentage
                         ?.toString() ??
                     '';
                 selectedDays = state.branch?.workDays ?? [];
@@ -394,6 +404,10 @@ class _BranchFormDialogState extends State<BranchFormDialog> {
                 const SizedBox(height: 16),
                 _buildCommissionField(isLoading),
                 const SizedBox(height: 16),
+                _buildCommissionField(isLoading,
+                    controller: _assistantCommissionController,
+                    label: 'Default Assistant Commission (%)'),
+                const SizedBox(height: 16),
                 _buildWorkDaysSelector(isLoading),
                 const SizedBox(height: 16),
                 _buildBusinessHoursSelector(isLoading),
@@ -429,6 +443,10 @@ class _BranchFormDialogState extends State<BranchFormDialog> {
           _buildPhoneField(false),
           const SizedBox(height: 16),
           _buildCommissionField(false),
+          const SizedBox(height: 16),
+          _buildCommissionField(false,
+              controller: _assistantCommissionController,
+              label: 'Default Assistant Commission (%)'),
           const SizedBox(height: 16),
           _buildWorkDaysSelector(false),
           const SizedBox(height: 16),
@@ -649,18 +667,20 @@ class _BranchFormDialogState extends State<BranchFormDialog> {
   /// when a doctor has no own override, before falling through to the
   /// clinic default. Matches web's BranchForm: plain 0-100 number field,
   /// empty meaning "not set".
-  Widget _buildCommissionField(bool isLoading) {
+  Widget _buildCommissionField(bool isLoading,
+      {TextEditingController? controller,
+      String label = 'Default Doctor Commission (%)'}) {
     if (isLoading) {
       return _buildShimmerField();
     }
 
     return TextFormField(
-      controller: _commissionController,
+      controller: controller ?? _commissionController,
       cursorColor: Theme.of(context).textTheme.bodyLarge?.color,
       readOnly: _isReadOnly,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       decoration: InputDecoration(
-        labelText: 'Default Doctor Commission (%)',
+        labelText: label,
         hintText: 'Defaults to clinic',
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),

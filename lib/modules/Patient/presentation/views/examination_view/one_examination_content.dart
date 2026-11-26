@@ -1,3 +1,4 @@
+import 'worked_by_card.dart';
 import 'package:flutter/material.dart' hide Action;
 import 'package:ocurithm/core/utils/colors.dart';
 import 'package:ocurithm/core/utils/format_helper.dart';
@@ -123,6 +124,7 @@ class OneExaminationContent extends StatelessWidget {
             spacing: 10,
             children: [
               _buildPatientInfoCard(context, examination),
+              WorkedByCard(workedBy: examination.workedBy),
               _buildFinalizationSection(context, examination),
               _buildHistorySection(context, examination),
             ],

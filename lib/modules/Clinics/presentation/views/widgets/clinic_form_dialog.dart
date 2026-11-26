@@ -40,6 +40,8 @@ class _ClinicFormDialogState extends State<ClinicFormDialog> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _commissionController = TextEditingController();
+  final _assistantCommissionController = TextEditingController();
+  final _timezoneController = TextEditingController(text: 'Africa/Cairo');
 
   bool _isReadOnly = false;
 
@@ -74,6 +76,8 @@ class _ClinicFormDialogState extends State<ClinicFormDialog> {
     _nameController.dispose();
     _descriptionController.dispose();
     _commissionController.dispose();
+    _assistantCommissionController.dispose();
+    _timezoneController.dispose();
     super.dispose();
   }
 
@@ -104,6 +108,13 @@ class _ClinicFormDialogState extends State<ClinicFormDialog> {
       description: _descriptionController.text.trim(),
       defaultDoctorCommissionPercentage:
           commissionText.isEmpty ? null : num.tryParse(commissionText),
+      defaultAssistantCommissionPercentage:
+          _assistantCommissionController.text.trim().isEmpty
+              ? null
+              : num.tryParse(_assistantCommissionController.text.trim()),
+      timezone: _timezoneController.text.trim().isEmpty
+          ? 'Africa/Cairo'
+          : _timezoneController.text.trim(),
     );
 
     // Dispatch appropriate event based on mode
@@ -206,6 +217,12 @@ class _ClinicFormDialogState extends State<ClinicFormDialog> {
                         .clinic?.defaultDoctorCommissionPercentage
                         ?.toString() ??
                     '';
+                _assistantCommissionController.text = state
+                        .clinic?.defaultAssistantCommissionPercentage
+                        ?.toString() ??
+                    '';
+                _timezoneController.text =
+                    state.clinic?.timezone ?? 'Africa/Cairo';
               }
 
               if (state.isError) {
@@ -318,6 +335,12 @@ class _ClinicFormDialogState extends State<ClinicFormDialog> {
                 _buildDescriptionField(isLoading),
                 const SizedBox(height: 16),
                 _buildCommissionField(isLoading),
+                const SizedBox(height: 16),
+                _buildCommissionField(isLoading,
+                    controller: _assistantCommissionController,
+                    label: 'Default Assistant Commission (%)'),
+                const SizedBox(height: 16),
+                _buildTimezoneField(isLoading),
                 const SizedBox(height: 24),
                 if (!_isReadOnly) _buildSubmitButton(),
               ],
@@ -337,6 +360,12 @@ class _ClinicFormDialogState extends State<ClinicFormDialog> {
           _buildDescriptionField(false),
           const SizedBox(height: 16),
           _buildCommissionField(false),
+          const SizedBox(height: 16),
+          _buildCommissionField(false,
+              controller: _assistantCommissionController,
+              label: 'Default Assistant Commission (%)'),
+          const SizedBox(height: 16),
+          _buildTimezoneField(false),
           const SizedBox(height: 24),
           _buildSubmitButton(),
         ],
@@ -408,19 +437,48 @@ class _ClinicFormDialogState extends State<ClinicFormDialog> {
   /// last level after doctor and branch overrides. Matches web's ClinicForm:
   /// a plain 0-100 number field, empty meaning "not set" (there is no
   /// resolved-value lookup on web either, just this placeholder hint).
-  Widget _buildCommissionField(bool isLoading) {
+  /// The clinic's IANA time zone (cycle 5): doctor shifts and branch hours are
+  /// checked in it. The API refuses an unknown zone.
+  Widget _buildTimezoneField(bool isLoading) {
+    if (isLoading) {
+      return _buildShimmerField();
+    }
+    return TextFormField(
+      controller: _timezoneController,
+      readOnly: _isReadOnly,
+      decoration: InputDecoration(
+        labelText: 'Time zone',
+        hintText: 'Africa/Cairo',
+        helperText: 'Doctor shifts are checked in this time zone',
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        prefixIcon: Icon(Icons.public,
+            color: Theme.of(context).iconTheme.color?.withValues(alpha: 0.6)),
+      ),
+      validator: (value) {
+        final v = value?.trim() ?? '';
+        if (v.isEmpty) return null;
+        return RegExp(r'^[A-Za-z_]+(/[A-Za-z0-9_+\-]+)+$').hasMatch(v) || v == 'UTC'
+            ? null
+            : 'Use a zone like Africa/Cairo';
+      },
+    );
+  }
+
+  Widget _buildCommissionField(bool isLoading,
+      {TextEditingController? controller,
+      String label = 'Default Doctor Commission (%)'}) {
     if (isLoading) {
       return _buildShimmerField();
     }
 
     return TextFormField(
-      controller: _commissionController,
+      controller: controller ?? _commissionController,
       cursorColor: Theme.of(context).textTheme.bodyLarge?.color,
       readOnly: _isReadOnly,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       decoration: InputDecoration(
         hintText: 'Clinic-wide default for appointment commission',
-        labelText: 'Default Doctor Commission (%)',
+        labelText: label,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
         ),

@@ -52,6 +52,7 @@ const Map<String, String> transactionKindLabels = {
   'payment': 'Payment',
   'refund': 'Refund',
   'doctorShare': 'Doctor share',
+  'assistantShare': 'Assistant share',
   'branchShare': 'Branch share',
   'addOnCredit': 'Add-on credit',
   'cancellationFee': 'Cancellation fee',
@@ -300,6 +301,8 @@ class Bill {
     this.coupon,
     required this.payments,
     required this.commissionPct,
+    this.assistantName,
+    this.assistantCommissionPct = 0,
     this.checkedInAt,
     required this.discountTotal,
     required this.total,
@@ -353,6 +356,10 @@ class Bill {
   final Map<String, dynamic>? coupon;
   final List<BillPayment> payments;
   final num commissionPct;
+
+  /// The assistant doctor and their commission % (cycle 5).
+  final String? assistantName;
+  final num assistantCommissionPct;
   final DateTime? checkedInAt;
   final num discountTotal;
   final num total;
@@ -423,6 +430,8 @@ class Bill {
             .map((x) => BillPayment.fromJson(Map<String, dynamic>.from(x)))
             .toList(),
         commissionPct: _num(json['commissionPct']),
+        assistantName: _name(json['assistantDoctor']),
+        assistantCommissionPct: _num(json['assistantCommissionPct']),
         checkedInAt: _date(json['checkedInAt']),
         discountTotal: _num(json['discountTotal']),
         total: _num(json['total']),

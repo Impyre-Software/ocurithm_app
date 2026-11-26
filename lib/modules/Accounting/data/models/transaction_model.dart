@@ -88,6 +88,7 @@ class AccountTransaction {
       'payment': 'Payment',
       'refund': 'Refund',
       'doctorShare': 'Doctor share',
+      'assistantShare': 'Assistant share',
       'branchShare': 'Branch share',
       'addOnCredit': 'Add-on credit',
       'cancellationFee': 'Cancellation fee',

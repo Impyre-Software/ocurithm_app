@@ -31,6 +31,7 @@ import '../../../data/models/appointment_model.dart';
 import '../../../data/repos/appointment_repo.dart';
 import '../../manager/Appointment cubit/appointment_cubit.dart';
 import 'appointment_note.dart';
+import 'assistant_sheet.dart';
 import 'cancel_appointment_sheet.dart';
 import '../../../../Billing/data/models/billing_models.dart';
 import '../../../../Billing/data/repos/billing_repo.dart';
@@ -832,6 +833,11 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
                   ),
                 ),
               ],
+            ),
+            // Assistant doctor (cycle 5 item 1).
+            AppointmentAssistantRow(
+              appointment: appointment,
+              onChanged: () => cubit.add(GetAppointmentsEvent()),
             ),
             const SizedBox(height: 16),
             if (appointment.status != 'Completed' &&

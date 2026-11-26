@@ -15,7 +15,11 @@ class MakeAppointmentModel {
     this.discount,
     this.couponCode,
     this.source,
+    this.assistantDoctor,
   });
+
+  /// Assistant doctor id (cycle 5), sent on create only.
+  String? assistantDoctor;
 
   /// The appointment source id (cycle 4 item 11).
   String? source;
@@ -73,5 +77,6 @@ class MakeAppointmentModel {
         if (discount != null) "discount": discount,
         if (couponCode != null && couponCode!.isNotEmpty) "couponCode": couponCode,
         if (source != null) "source": source,
+        if (assistantDoctor != null) "assistantDoctor": assistantDoctor,
       };
 }

@@ -718,6 +718,7 @@ class BranchSummary {
     required this.earnings,
     required this.earningsByKind,
     required this.doctorsCommission,
+    this.assistantsCommission = 0,
     required this.owedToSources,
     required this.dueFromSources,
     required this.expenses,
@@ -730,7 +731,9 @@ class BranchSummary {
   final List<NamedAmount> collectedByMethod;
   final num earnings;
   final Map<String, num> earningsByKind;
+  /// Primary + assistant (cycle 5); [assistantsCommission] is the assistants' part.
   final num doctorsCommission;
+  final num assistantsCommission;
   final num owedToSources;
   final num dueFromSources;
   final num expenses;
@@ -753,6 +756,7 @@ class BranchSummary {
         for (final entry in fMap(earnings['byKind']).entries) entry.key: fNum(entry.value),
       },
       doctorsCommission: fNum(json['doctorsCommission']),
+      assistantsCommission: fNum(fMap(json['doctorsCommissionSplit'])['assistant']),
       owedToSources: fNum(sources['owedToSources']),
       dueFromSources: fNum(sources['dueFromSources']),
       expenses: fNum(expenses['total']),

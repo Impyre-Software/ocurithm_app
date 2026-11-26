@@ -8,6 +8,7 @@ import 'package:ocurithm/core/utils/snackbar_service.dart';
 
 import '../../../../../core/utils/booking_calendar/booking_calendar.dart';
 import '../../../../../core/utils/colors.dart';
+import '../../../../../core/utils/doctor_schedule.dart';
 import '../../../../../core/widgets/height_spacer.dart';
 import '../../../../Appointment/data/models/appointment_model.dart';
 import '../../../../Patient/data/model/patients_model.dart';
@@ -122,6 +123,14 @@ class _MakeAppointmentViewBodyState extends State<MakeAppointmentViewBody> {
         availableTo.hour,
         availableTo.minute,
       ),
+      // Slots per shift, cut to the branch hours (cycle 5 item 7).
+      dayRanges: (date) => bookableRanges(
+        doctor: state.selectedDoctor,
+        branch: state.selectedBranch,
+        date: date,
+      ),
+      // With an assistant it may share a time with another visit (two rooms).
+      hasAssistant: state.selectedAssistantId != null,
     );
 
     _controller = StreamController<List<Appointment>>.broadcast();
@@ -135,7 +144,11 @@ class _MakeAppointmentViewBodyState extends State<MakeAppointmentViewBody> {
       final appointmentsModel =
           await cubit.makeAppointmentRepo.getAllAppointment(
         date: date,
-        branch: cubit.state.selectedBranch?.id,
+        // The doctor's appointments at every branch block the time (cycle 5);
+        // the API's doctor filter is primary-only, as the slot rule wants.
+        branch: cubit.state.selectedDoctor?.id == null
+            ? cubit.state.selectedBranch?.id
+            : null,
         doctor: cubit.state.selectedDoctor?.id,
       );
 
@@ -189,7 +202,7 @@ class _MakeAppointmentViewBodyState extends State<MakeAppointmentViewBody> {
 
     if (streamResult is List<Appointment>) {
       for (var item in streamResult) {
-        if (item.datetime != null) {
+        if (item.datetime != null && item.status != 'Cancelled') {
           final start = item.datetime!.toLocal();
           final duration =
               item.examinationType?.duration ?? 10; // Default or fetch
@@ -204,6 +217,7 @@ class _MakeAppointmentViewBodyState extends State<MakeAppointmentViewBody> {
             "examination_type": item.examinationType?.name,
             "branch": item.branch?.name,
             "status": item.status,
+            "hasAssistant": item.assistantDoctor != null,
           });
         }
       }
@@ -257,14 +271,10 @@ class _MakeAppointmentViewBodyState extends State<MakeAppointmentViewBody> {
                 fontSize: 13,
                 color: Colors.white,
               ),
-              holidayWeekdays: getHolidayDays(
-                  workingDays: state.selectedDoctor?.branches
-                      ?.firstWhere(
-                          (branch) =>
-                              branch.branch?.id == state.selectedBranch?.id,
-                          orElse: () => state.selectedDoctor!.branches!.first)
-                      .availableDays),
-              // Added orElse to prevent crash
+              // Days without a shift at this branch (any of its entries).
+              holidayWeekdays: daysWithoutShifts(
+                  state.selectedDoctor, state.selectedBranch?.id,
+                  branch: state.selectedBranch),
 
               availableSlotColor: Colorz.primaryColor,
               bookedSlotColor: Colors.redAccent,

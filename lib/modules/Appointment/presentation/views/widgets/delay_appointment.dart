@@ -8,6 +8,7 @@ import 'package:ocurithm/core/utils/snackbar_service.dart';
 import 'package:ocurithm/core/widgets/custom_freeze_loading.dart';
 import '../../../../../core/utils/booking_calendar/booking_calendar.dart';
 import '../../../../../core/utils/colors.dart';
+import '../../../../../core/utils/doctor_schedule.dart';
 import '../../../../../core/widgets/height_spacer.dart';
 import '../../../../Patient/data/model/patients_model.dart';
 import '../../../data/models/appointment_model.dart';
@@ -64,11 +65,19 @@ class _DelayAppointmentState extends State<DelayAppointment> {
       }
     }
 
+    // The day's outer bounds; the real slots come from the shifts (dayRanges).
+    final branchEntries = widget.appointment.doctor?.branches
+        ?.where((branch) => branch.branch?.id == widget.appointment.branch?.id)
+        .toList();
     final availableFrom = getTimeOfDay(
-        widget.appointment.doctor?.branches?.firstWhere((branch) => branch.branch?.id == widget.appointment.branch?.id).availableFrom ?? "8:00",
+        widget.appointment.branch?.openTime ??
+            (branchEntries != null && branchEntries.isNotEmpty ? branchEntries.first.availableFrom : null) ??
+            "8:00",
         const TimeOfDay(hour: 8, minute: 0));
     final availableTo = getTimeOfDay(
-        widget.appointment.doctor?.branches?.firstWhere((branch) => branch.branch?.id == widget.appointment.branch?.id).availableTo ?? "18:00",
+        widget.appointment.branch?.closeTime ??
+            (branchEntries != null && branchEntries.isNotEmpty ? branchEntries.first.availableTo : null) ??
+            "18:00",
         const TimeOfDay(hour: 18, minute: 0));
 
     final duration = int.tryParse(widget.appointment.examinationType?.duration?.toString() ?? "10") ?? 10;
@@ -90,6 +99,14 @@ class _DelayAppointmentState extends State<DelayAppointment> {
         availableTo.hour,
         availableTo.minute,
       ),
+      // Slots per shift, cut to the branch hours (cycle 5 item 7).
+      dayRanges: (date) => bookableRanges(
+        doctor: widget.appointment.doctor,
+        branch: widget.appointment.branch,
+        date: date,
+      ),
+      // With an assistant it may share a time with another visit (two rooms).
+      hasAssistant: widget.appointment.assistantDoctor != null,
     );
 
     _controller = StreamController<dynamic>.broadcast();
@@ -109,8 +126,8 @@ class _DelayAppointmentState extends State<DelayAppointment> {
     try {
       final results = await widget.cubit.appointmentRepo.getAllAppointment(
         date: date,
+        // The doctor's appointments at every branch block the time (cycle 5).
         doctor: widget.appointment.doctor?.id,
-        branch: widget.appointment.branch?.id,
       );
       
       if (_disposed) return;
@@ -119,8 +136,12 @@ class _DelayAppointmentState extends State<DelayAppointment> {
       // because convertStreamResultToDateTimeRanges manually parses it.
       // We'll mimic the JSON structure from the model for compatibility.
       
-      final appointmentsJson = results.appointments.map((a) => {
-        "datetime": a.datetime?.toIso8601String(),
+      final appointmentsJson = results.appointments
+          // Its own slot must not count as taken; cancelled visits free theirs.
+          .where((a) => a.id != widget.appointment.id && a.status != 'Cancelled' && a.datetime != null)
+          .map((a) => {
+        "datetime": a.datetime!.toLocal().toIso8601String(),
+        "hasAssistant": a.assistantDoctor != null,
         "examinationType": {
           "duration": a.examinationType?.duration ?? 10,
           "name": a.examinationType?.name ?? ""
@@ -188,6 +209,7 @@ class _DelayAppointmentState extends State<DelayAppointment> {
           "examination_type": item["examinationType"]["name"],
           "branch": item["branch"]["name"],
           "status": item["status"],
+          "hasAssistant": item["hasAssistant"] == true,
         });
       }
     }
@@ -240,10 +262,9 @@ class _DelayAppointmentState extends State<DelayAppointment> {
                 bookedSlotTextStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
                 isUpdate: widget.isUpdate,
                 selectedSlotTextStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
-                holidayWeekdays: getHolidayDays(
-                    workingDays: widget.appointment.doctor?.branches
-                        ?.firstWhere((branch) => branch.branch?.id == widget.appointment.branch?.id)
-                        .availableDays),
+                holidayWeekdays: daysWithoutShifts(
+                    widget.appointment.doctor, widget.appointment.branch?.id,
+                    branch: widget.appointment.branch),
                 availableSlotColor: Colorz.primaryColor,
                 bookedSlotColor: Colors.redAccent,
                 selectedSlotColor: Colors.orange,
