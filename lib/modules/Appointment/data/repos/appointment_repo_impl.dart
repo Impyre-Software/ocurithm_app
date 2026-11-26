@@ -115,6 +115,8 @@ class AppointmentRepoImpl implements AppointmentRepo {
     DateTime? date,
     String? doctor,
     AppointmentCancellationReason? cancellationReason,
+    Map<String, dynamic>? payment,
+    Map<String, dynamic>? refund,
   }) async {
     try {
       Map<String, dynamic> data = {
@@ -123,6 +125,8 @@ class AppointmentRepoImpl implements AppointmentRepo {
         if (date != null) "datetime": date.toIso8601String(),
         if (cancellationReason != null)
           "cancellationReason": cancellationReason.toJson(),
+        if (payment != null) "payment": payment,
+        if (refund != null) "refund": refund,
       };
 
       final response = await _apiHandler.put<Appointment>(

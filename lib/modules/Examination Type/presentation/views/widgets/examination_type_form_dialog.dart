@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/utils/auth_service.dart';
+import '../../../../Billing/data/repos/billing_repo.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ocurithm/core/Network/shared.dart';
@@ -45,6 +47,12 @@ class _ExaminationTypeFormDialogState extends State<ExaminationTypeFormDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _priceController = TextEditingController();
+
+  /// Branch id → its own price as typed; empty means "use the base price".
+  final Map<String, TextEditingController> _branchPriceControllers = {};
+  List<ExaminationTypeBranchPrice> _loadedBranchPrices = const [];
+  Future<List<MapEntry<String, String>>>? _branchesFuture;
+  String? _branchesClinic;
   final _durationController = TextEditingController();
 
   Clinic? selectedClinic;
@@ -87,6 +95,9 @@ class _ExaminationTypeFormDialogState extends State<ExaminationTypeFormDialog> {
   void dispose() {
     _nameController.dispose();
     _priceController.dispose();
+    for (final controller in _branchPriceControllers.values) {
+      controller.dispose();
+    }
     _durationController.dispose();
     super.dispose();
   }
@@ -124,6 +135,14 @@ class _ExaminationTypeFormDialogState extends State<ExaminationTypeFormDialog> {
       price: num.tryParse(_priceController.text.trim()),
       duration: num.tryParse(_durationController.text.trim()),
       clinic: selectedClinic,
+      // Only branches with a typed price; the rest charge the base price.
+      branchPrices: _branchPriceControllers.entries
+          .where((entry) => entry.value.text.trim().isNotEmpty)
+          .map((entry) => ExaminationTypeBranchPrice(
+                branch: entry.key,
+                price: num.tryParse(entry.value.text.trim()) ?? 0,
+              ))
+          .toList(),
     );
 
     // Dispatch appropriate event based on mode
@@ -204,6 +223,11 @@ class _ExaminationTypeFormDialogState extends State<ExaminationTypeFormDialog> {
                 _nameController.text = state.examinationType?.name ?? '';
                 _priceController.text =
                     state.examinationType?.price?.toString() ?? '';
+                _loadedBranchPrices = state.examinationType?.branchPrices ?? const [];
+                for (final row in _loadedBranchPrices) {
+                  (_branchPriceControllers[row.branch] ??= TextEditingController())
+                      .text = row.price.toString();
+                }
                 _durationController.text =
                     state.examinationType?.duration?.toString() ?? '';
                 selectedClinic = state.examinationType?.clinic;
@@ -329,6 +353,7 @@ class _ExaminationTypeFormDialogState extends State<ExaminationTypeFormDialog> {
                 const SizedBox(height: 16),
                 _buildPriceField(isLoading),
                 const SizedBox(height: 16),
+                if (!isLoading) _buildBranchPrices(),
                 _buildDurationField(isLoading),
                 const SizedBox(height: 24),
                 if (!_isReadOnly) _buildSubmitButton(),
@@ -354,6 +379,7 @@ class _ExaminationTypeFormDialogState extends State<ExaminationTypeFormDialog> {
           const SizedBox(height: 16),
           _buildPriceField(false),
           const SizedBox(height: 16),
+          _buildBranchPrices(),
           _buildDurationField(false),
           const SizedBox(height: 24),
           _buildSubmitButton(),
@@ -474,10 +500,76 @@ class _ExaminationTypeFormDialogState extends State<ExaminationTypeFormDialog> {
           return 'Please enter a price';
         }
         final price = num.tryParse(value);
-        if (price == null || price <= 0) {
+        // 0 is a valid price: a free examination type.
+        if (price == null || price < 0) {
           return 'Please enter a valid price';
         }
         return null;
+      },
+    );
+  }
+
+  /// Prices by branch: an optional price per branch; empty means the branch
+  /// charges the base price.
+  Widget _buildBranchPrices() {
+    final clinicId = selectedClinic?.id ?? AuthService.userClinic?.id;
+    if (_branchesFuture == null || _branchesClinic != clinicId) {
+      _branchesClinic = clinicId;
+      _branchesFuture = BillingRepo().branches(clinic: clinicId);
+    }
+    final theme = Theme.of(context);
+    return FutureBuilder<List<MapEntry<String, String>>>(
+      future: _branchesFuture,
+      builder: (context, snapshot) {
+        final branches = snapshot.data ?? const [];
+        if (branches.isEmpty) return const SizedBox.shrink();
+        final base = num.tryParse(_priceController.text.trim());
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Prices by branch',
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text('Leave a branch empty to charge the base price there.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor)),
+              const SizedBox(height: 8),
+              ...branches.map((branch) {
+                final controller =
+                    _branchPriceControllers[branch.key] ??= TextEditingController();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(branch.value)),
+                      SizedBox(
+                        width: 150,
+                        child: TextFormField(
+                          controller: controller,
+                          readOnly: _isReadOnly,
+                          keyboardType:
+                              const TextInputType.numberWithOptions(decimal: true),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                          ],
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: base == null ? 'Base price' : 'Base: $base',
+                            suffixText: 'EGP',
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
+        );
       },
     );
   }

@@ -34,6 +34,7 @@ import '../../../../../core/widgets/fullscreen_image_viewer.dart';
 import '../../../../Branch/data/model/branches_model.dart';
 import '../../../../Clinics/data/model/clinics_model.dart';
 import '../../../data/models/receptionists_model.dart';
+import '../../../../Finance/presentation/pay_rates.dart';
 
 /// Form mode enum
 enum ReceptionistFormMode { add, edit, view }
@@ -574,6 +575,10 @@ class _ReceptionistFormViewState extends State<ReceptionistFormView> {
                       .receptionist
                       ?.capabilities),
             if (!_isAddMode) const HeightSpacer(size: 20),
+
+            // Pay (cycle 4 item 9): hides itself for anyone who can't manage rates.
+            if (!_isAddMode && widget.receptionistId != null)
+              PayRatesCard(userId: widget.receptionistId!),
 
             // Birth Date Picker
             _buildBirthDatePicker(context, theme, isDark),

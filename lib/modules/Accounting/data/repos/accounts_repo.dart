@@ -66,6 +66,7 @@ abstract class AccountsRepo {
     String? startDate,
     String? endDate,
     String? search,
+    String? branch,
   });
 
   Future<void> updateTransaction(

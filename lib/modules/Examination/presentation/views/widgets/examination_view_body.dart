@@ -676,7 +676,7 @@ class EyeExaminationView extends StatelessWidget {
                 if (pick == null || !context.mounted) return;
 
                 cubit.action = "save";
-                cubit.saveReasonId = pick.id;
+                cubit.saveReasonIds = pick.ids;
                 context
                     .read<ExaminationActionsCubit>()
                     .createExamination(data: cubit.examinationData());

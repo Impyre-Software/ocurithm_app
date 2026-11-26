@@ -137,6 +137,7 @@ class _TransactionsViewState extends State<TransactionsView> {
                     toAccount: state.toAccount,
                     startDate: state.startDate,
                     endDate: state.endDate,
+                    branch: state.branch,
                   ));
             },
             searchController: _searchController,
@@ -157,6 +158,7 @@ class _TransactionsViewState extends State<TransactionsView> {
                 previous.fromAccount != current.fromAccount ||
                 previous.toAccount != current.toAccount ||
                 previous.source != current.source ||
+                previous.branch != current.branch ||
                 previous.startDate != current.startDate,
             builder: (context, state) {
               final activeCount = [
@@ -165,6 +167,7 @@ class _TransactionsViewState extends State<TransactionsView> {
                 state.fromAccount,
                 state.toAccount,
                 state.source,
+                state.branch,
                 state.startDate,
               ].where((v) => v != null).length;
               return FilterIconButton(

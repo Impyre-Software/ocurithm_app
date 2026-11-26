@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../../../Billing/presentation/views/bill_page.dart';
+import '../../../../Billing/presentation/widgets/billing_widgets.dart';
+import '../../../../Finance/presentation/expenses_view.dart';
+import '../../../../Finance/presentation/source_settlements_view.dart';
 import 'package:intl/intl.dart';
 import 'package:ocurithm/core/utils/app_style.dart';
 import 'package:ocurithm/core/widgets/height_spacer.dart';
@@ -133,9 +138,78 @@ class TransactionDetailsBottomSheet extends StatelessWidget {
           const HeightSpacer(size: 16),
           _buildDetailItem(
               context,
-              "Source",
-              (transaction.source ?? "manual").toUpperCase(),
+              "Type",
+              '${transaction.label}${transaction.isReversed ? ' (reversed)' : ''}',
               Icons.info_outline),
+          if (transaction.paymentMethodTitle != null) ...[
+            const HeightSpacer(size: 16),
+            _buildDetailItem(context, "Payment method",
+                transaction.paymentMethodTitle!, Icons.payments_outlined),
+          ],
+          if (transaction.patientName != null) ...[
+            const HeightSpacer(size: 16),
+            _buildDetailItem(
+                context, "Patient", transaction.patientName!, Icons.person_outline),
+          ],
+          if (transaction.appointmentDate != null) ...[
+            const HeightSpacer(size: 16),
+            _buildDetailItem(
+                context,
+                "Visit",
+                DateFormat('dd MMM yyyy, hh:mm a').format(transaction.appointmentDate!),
+                Icons.event_outlined),
+          ],
+          if (transaction.createdByName != null) ...[
+            const HeightSpacer(size: 16),
+            _buildDetailItem(
+                context, "By", transaction.createdByName!, Icons.badge_outlined),
+          ],
+          const HeightSpacer(size: 16),
+          _buildDetailItem(
+              context,
+              "Branch",
+              transaction.toBranchName == null
+                  ? (transaction.branchName ?? 'Unassigned')
+                  : '${transaction.branchName ?? 'Unassigned'} → ${transaction.toBranchName}',
+              Icons.store_outlined),
+          if (transaction.source == 'expense' && transaction.entityId != null) ...[
+            const HeightSpacer(size: 16),
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                Get.to(() => ExpenseDetailsPage(expenseId: transaction.entityId!));
+              },
+              icon: const Icon(Icons.receipt_outlined),
+              label: const Text('Open expense'),
+            ),
+          ],
+          if (transaction.source == 'sourceSettlement' && transaction.entityId != null) ...[
+            const HeightSpacer(size: 16),
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                Get.to(() => SettlementPage(settlementId: transaction.entityId!));
+              },
+              icon: const Icon(Icons.handshake_outlined),
+              label: const Text('Open settlement'),
+            ),
+          ],
+          if (transaction.billingId != null && !canViewBills()) ...[
+            const HeightSpacer(size: 16),
+            _buildDetailItem(context, "Bill", transaction.billNumber ?? '—',
+                Icons.receipt_long_outlined),
+          ],
+          if (transaction.billingId != null && canViewBills()) ...[
+            const HeightSpacer(size: 16),
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                Get.to(() => BillPage(billId: transaction.billingId));
+              },
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: Text('Open bill ${transaction.billNumber ?? ''}'),
+            ),
+          ],
 
           if (transaction.note != null && transaction.note!.isNotEmpty) ...[
             const HeightSpacer(size: 16),

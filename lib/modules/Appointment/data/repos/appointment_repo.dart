@@ -22,7 +22,9 @@ abstract class AppointmentRepo {
       required String action,
       DateTime? date,
       String? doctor,
-      AppointmentCancellationReason? cancellationReason});
+      AppointmentCancellationReason? cancellationReason,
+      Map<String, dynamic>? payment,
+      Map<String, dynamic>? refund});
 
   /// Reorders a doctor's daily queue. [orderedIds] are that doctor's active
   /// appointments for the day in their new order; the server assigns

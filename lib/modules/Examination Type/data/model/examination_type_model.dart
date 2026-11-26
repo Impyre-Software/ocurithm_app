@@ -41,7 +41,11 @@ class ExaminationType {
     this.duration,
     this.clinic,
     this.error,
+    this.branchPrices,
   });
+
+  /// Branches with their own price; the rest charge [price] (the base price).
+  List<ExaminationTypeBranchPrice>? branchPrices;
 
   String? name;
   Clinic? clinic;
@@ -64,6 +68,12 @@ class ExaminationType {
       duration: json["duration"],
       clinic: json["clinic"] == null ? null : Clinic.fromJson(json["clinic"]),
       error: json["error"],
+      branchPrices: json["branchPrices"] is List
+          ? (json["branchPrices"] as List)
+              .map((x) => ExaminationTypeBranchPrice.fromJson(
+                  Map<String, dynamic>.from(x)))
+              .toList()
+          : null,
     );
   }
 
@@ -72,5 +82,24 @@ class ExaminationType {
         "clinic": clinic?.id,
         "price": price,
         "duration": duration,
+        if (branchPrices != null)
+          "branchPrices": branchPrices!.map((x) => x.toJson()).toList(),
       };
+}
+
+class ExaminationTypeBranchPrice {
+  ExaminationTypeBranchPrice({required this.branch, this.branchName, required this.price});
+
+  final String branch;
+  final String? branchName;
+  final num price;
+
+  factory ExaminationTypeBranchPrice.fromJson(Map<String, dynamic> json) =>
+      ExaminationTypeBranchPrice(
+        branch: json["branch"].toString(),
+        branchName: json["branchName"]?.toString(),
+        price: json["price"] is num ? json["price"] : num.tryParse('${json["price"]}') ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {"branch": branch, "price": price};
 }

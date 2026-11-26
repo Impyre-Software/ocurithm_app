@@ -29,10 +29,22 @@ class TransactionCard extends StatelessWidget {
     
     // If currentAccountId is null (global list), we determine direction by context
     // For global list, maybe we just show if it's a transfer or a payment
-    final bool isIncoming = currentAccountId != null && transaction.toAccount?.id == currentAccountId;
-    final otherParty = currentAccountId != null 
-        ? (isIncoming ? transaction.fromAccount?.name : transaction.toAccount?.name)
-        : "${transaction.fromAccount?.name ?? "External"} → ${transaction.toAccount?.name ?? "External"}";
+    // Single-sided entries (payments, shares, refunds, reversals) move one
+    // account; the patient and bill say what they were for.
+    final bool isIncoming = currentAccountId != null
+        ? transaction.toAccount?.id == currentAccountId
+        : transaction.isSingleSided && transaction.toAccount != null;
+    final String? forWhom = transaction.patientName == null
+        ? null
+        : '${transaction.patientName}${transaction.billNumber == null ? '' : ' · ${transaction.billNumber}'}';
+    final otherParty = transaction.isSingleSided
+        ? (forWhom ??
+            (transaction.toAccount ?? transaction.fromAccount)?.name ??
+            "External Source")
+        : currentAccountId != null
+            ? (isIncoming ? transaction.fromAccount?.name : transaction.toAccount?.name)
+            : "${transaction.fromAccount?.name} → ${transaction.toAccount?.name}";
+    final bool showSign = currentAccountId != null || transaction.isSingleSided;
     
     final DateTime displayDate = transaction.date ?? transaction.createdAt ?? DateTime.now();
     final String formattedDate = DateFormat('dd MMM yyyy, hh:mm a').format(displayDate);
@@ -100,11 +112,11 @@ class TransactionCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      "${(currentAccountId != null) ? (isIncoming ? "+" : "-") : ""}${transaction.amount?.toStringAsFixed(2) ?? "0.00"} EGP",
+                      "${showSign ? (isIncoming ? "+" : "-") : ""}${transaction.amount?.toStringAsFixed(2) ?? "0.00"} EGP",
                       style: appStyle(
                         context, 
                         16, 
-                        currentAccountId == null ? theme.primaryColor : (isIncoming ? Colors.green : Colors.red), 
+                        !showSign ? theme.primaryColor : (isIncoming ? Colors.green : Colors.red),
                         FontWeight.w800
                       ),
                     ),
@@ -155,7 +167,7 @@ class TransactionCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    (transaction.source ?? "manual").toUpperCase(),
+                    '${transaction.label.toUpperCase()}${transaction.isReversed ? ' · REVERSED' : ''}',
                     style: appStyle(context, 10, theme.primaryColor, FontWeight.w600),
                   ),
                 ),

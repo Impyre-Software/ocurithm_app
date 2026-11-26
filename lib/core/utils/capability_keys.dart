@@ -23,6 +23,9 @@ class CapabilityKeys {
   // Save Reasons
   static const String manageSaveReasons = 'manageSaveReasons';
 
+  // Coupons
+  static const String manageCoupons = 'manageCoupons';
+
   // Medicines
   static const String manageMedicines = 'manageMedicines';
 
@@ -55,6 +58,7 @@ class CapabilityKeys {
   static const String editAppointmentsReceptionist =
       'editAppointmentsReceptionist';
   static const String editAppointmentsDoctor = 'editAppointmentsDoctor';
+  static const String applyDiscounts = 'applyDiscounts';
 
   // Examinations
   static const String showExaminations = 'showExaminations';
@@ -114,6 +118,21 @@ class CapabilityKeys {
   // Billings
   static const String showBillings = 'showBillings';
   static const String manageBillings = 'manageBillings';
+  // Open one appointment's bill from any page (View bill buttons, cycle 4).
+  static const String viewBills = 'viewBills';
+
+  // Accounting II (cycle 4)
+  static const String viewAllBranchesAccounting = 'viewAllBranchesAccounting';
+  static const String showEmployees = 'showEmployees';
+  static const String manageEmployees = 'manageEmployees';
+  static const String showExpenses = 'showExpenses';
+  static const String manageExpenses = 'manageExpenses';
+  static const String approveExpenses = 'approveExpenses';
+  static const String showAppointmentSources = 'showAppointmentSources';
+  static const String manageAppointmentSources = 'manageAppointmentSources';
+
+  // Audit logs
+  static const String viewAuditLogs = 'viewAuditLogs';
 
   // Data-analysis dashboard
   static const String viewDataAnalysisDashboard = 'viewDataAnalysisDashboard';
@@ -134,6 +153,7 @@ class CapabilityKeys {
     manageExaminationTypes,
     managePaymentMethods,
     manageSaveReasons,
+    manageCoupons,
     manageMedicines,
     manageClinics,
     showPatients,
@@ -149,6 +169,7 @@ class CapabilityKeys {
     showAppointments,
     addAppointments,
     editAppointmentsReceptionist,
+    applyDiscounts,
     editAppointmentsDoctor,
     showExaminations,
     manageExaminations,
@@ -181,6 +202,16 @@ class CapabilityKeys {
     manageSurgeries,
     showBillings,
     manageBillings,
+    viewBills,
+    viewAllBranchesAccounting,
+    showEmployees,
+    manageEmployees,
+    showExpenses,
+    manageExpenses,
+    approveExpenses,
+    showAppointmentSources,
+    manageAppointmentSources,
+    viewAuditLogs,
     viewDataAnalysisDashboard,
     viewMarketingIntegrations,
     manageMarketingIntegrations,

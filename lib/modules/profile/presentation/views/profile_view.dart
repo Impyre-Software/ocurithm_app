@@ -22,6 +22,8 @@ import 'package:ocurithm/core/Network/shared.dart';
 import '../../../../modules/Login/data/model/login_response.dart';
 import '../../../../core/utils/snackbar_service.dart';
 import '../manager/profile_actions_cubit/profile_actions_cubit.dart';
+import '../../../Finance/presentation/pay_rates.dart';
+import '../../../../core/utils/auth_service.dart';
 
 class ProfileView extends StatelessWidget {
   const ProfileView({super.key});
@@ -205,6 +207,10 @@ class _ProfileViewBodyState extends State<ProfileViewBody> {
                       SizedBox(height: 10.h),
                       _buildOrganizationCard(context, profile, cardColor,
                           textColor, subTextColor, isDark),
+
+                      // An admin's own pay (cycle 4 item 9); hidden when refused.
+                      if (AuthService.isAdmin && AuthService.currentUser?.id != null)
+                        PayRatesCard(userId: AuthService.currentUser!.id!),
 
                       SizedBox(height: 40.h),
                     ],

@@ -31,6 +31,7 @@ class GetTransactionsCubit extends Bloc<GetTransactionsEvent, GetTransactionsSta
       source: event.source,
       startDate: event.startDate,
       endDate: event.endDate,
+      branch: event.branch,
       currentPage: 1,
       hasReachedMax: false,
       noConnection: false,
@@ -49,6 +50,7 @@ class GetTransactionsCubit extends Bloc<GetTransactionsEvent, GetTransactionsSta
         source: event.source,
         startDate: event.startDate,
         endDate: event.endDate,
+        branch: event.branch,
       );
 
       emit(state.copyWith(
@@ -84,6 +86,7 @@ class GetTransactionsCubit extends Bloc<GetTransactionsEvent, GetTransactionsSta
         source: state.source,
         startDate: state.startDate,
         endDate: state.endDate,
+        branch: state.branch,
       );
 
       if (transactionModel.transactions.isEmpty) {

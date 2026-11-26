@@ -6,6 +6,7 @@ import '../../../Doctor/data/model/doctor_model.dart';
 import '../../../Examination Type/data/model/examination_type_model.dart';
 import '../../../Patient/data/model/patients_model.dart';
 import '../../../Payment Methods/data/model/payment_method_model.dart';
+import '../../../Billing/data/models/billing_models.dart';
 
 class AppointmentModel {
   AppointmentModel({
@@ -60,6 +61,8 @@ class Appointment {
     this.arrivedAt,
     this.saveReason,
     this.cancellationReason,
+    this.billing,
+    this.source,
   });
 
   Clinic? clinic;
@@ -90,6 +93,12 @@ class Appointment {
 
   /// Set when the appointment was cancelled.
   AppointmentCancellationReason? cancellationReason;
+
+  /// The bill's payment summary; null for appointments booked before bills.
+  BillingSummary? billing;
+
+  /// The appointment source it was booked through (cycle 4 item 11), or null.
+  BillSource? source;
 
   factory Appointment.fromJson(Map<String, dynamic> json) {
     try {
@@ -131,6 +140,10 @@ class Appointment {
             ? AppointmentCancellationReason.fromJson(
                 Map<String, dynamic>.from(json["cancellationReason"]))
             : null,
+        billing: json["billing"] is Map
+            ? BillingSummary.fromJson(Map<String, dynamic>.from(json["billing"]))
+            : null,
+        source: BillSource.fromJson(json["source"]),
       );
     } catch (e) {
       log(e.toString());
@@ -157,6 +170,10 @@ class Appointment {
         "arrivedAt": arrivedAt?.toUtc().toIso8601String(),
         "saveReason": saveReason?.toJson(),
         "cancellationReason": cancellationReason?.toJson(),
+        "billing": billing?.toJson(),
+        "source": source == null
+            ? null
+            : {"id": source!.id, "name": source!.name, "collectedBy": source!.collectedBy},
       };
 
   Appointment copyWith({
@@ -179,6 +196,8 @@ class Appointment {
     DateTime? arrivedAt,
     AppointmentSaveReason? saveReason,
     AppointmentCancellationReason? cancellationReason,
+    BillingSummary? billing,
+    BillSource? source,
   }) {
     return Appointment(
       clinic: clinic ?? this.clinic,
@@ -200,6 +219,8 @@ class Appointment {
       arrivedAt: arrivedAt ?? this.arrivedAt,
       saveReason: saveReason ?? this.saveReason,
       cancellationReason: cancellationReason ?? this.cancellationReason,
+      billing: billing ?? this.billing,
+      source: source ?? this.source,
     );
   }
 

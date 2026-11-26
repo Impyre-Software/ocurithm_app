@@ -12,6 +12,7 @@ import 'package:ocurithm/modules/Accounting/presentation/manager/get_accounts_cu
 import 'package:ocurithm/modules/Accounting/presentation/manager/get_transactions_cubit/get_transactions_cubit.dart';
 import 'package:ocurithm/modules/Accounting/presentation/manager/get_transactions_cubit/get_transactions_event.dart';
 import 'package:ocurithm/modules/Clinics/presentation/manager/get_clinics_cubit/get_clinics_cubit.dart';
+import 'package:ocurithm/modules/Finance/presentation/finance_widgets.dart';
 
 class TransactionsFilterSheet extends StatefulWidget {
   const TransactionsFilterSheet({super.key});
@@ -24,6 +25,7 @@ class TransactionsFilterSheet extends StatefulWidget {
 class _TransactionsFilterSheetState extends State<TransactionsFilterSheet> {
   String? _selectedClinic;
   String? _selectedSource;
+  String? _selectedBranch;
   String? _selectedFromAccount;
   String? _selectedToAccount;
   String? _selectedInvolvedAccount;
@@ -36,6 +38,7 @@ class _TransactionsFilterSheetState extends State<TransactionsFilterSheet> {
     final state = context.read<GetTransactionsCubit>().state;
     _selectedClinic = state.clinic;
     _selectedSource = state.source;
+    _selectedBranch = state.branch;
     _selectedFromAccount = state.fromAccount;
     _selectedToAccount = state.toAccount;
     _selectedInvolvedAccount = state.accountId;
@@ -139,11 +142,24 @@ class _TransactionsFilterSheetState extends State<TransactionsFilterSheet> {
                         isLoading: clinicsState.isLoading,
                       ),
                       const HeightSpacer(size: 16),
+                      BranchFilterField(
+                        value: _selectedBranch,
+                        onChanged: (value) => setState(() => _selectedBranch = value),
+                      ),
+                      const HeightSpacer(size: 16),
                       DropdownItem(
                         label: "Source",
                         border: Colors.grey.shade300,
                         radius: 15,
-                        items: const ["all", "manual", "appointment", "order"],
+                        items: const [
+                          "all",
+                          "manual",
+                          "appointment",
+                          "order",
+                          "purchaseOrder",
+                          "expense",
+                          "sourceSettlement"
+                        ],
                         selectedValue: _selectedSource ?? "all",
                         hintText: "Select source",
                         itemAsString: (item) => (item as String).toUpperCase(),
@@ -331,6 +347,7 @@ class _TransactionsFilterSheetState extends State<TransactionsFilterSheet> {
                                       toAccount: _selectedToAccount,
                                       startDate: _startDate?.toIso8601String(),
                                       endDate: _endDate?.toIso8601String(),
+                                      branch: _selectedBranch,
                                     ));
                                 Navigator.pop(context);
                               },

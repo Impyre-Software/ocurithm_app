@@ -10,6 +10,7 @@ import 'package:ocurithm/modules/Appointment/data/models/appointment_model.dart'
 import '../../../../../core/utils/colors.dart';
 import '../../../data/models/make_appointment_model.dart';
 import '../../manager/Make Appointment cubit/make_appointment_cubit.dart';
+import 'booking_money_card.dart';
 
 class AppointmentPreviewContent extends StatefulWidget {
   final bool isUpdated;
@@ -66,6 +67,18 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
               child: Column(
                 children: [
                   _buildPreviewCard(context, state),
+                  if (!widget.isUpdated) ...[
+                    SizedBox(height: 20.h),
+                    BookingMoneyCard(
+                      money: context.read<MakeAppointmentCubit>().money,
+                      examinationTypeId: state.selectedExaminationType?.id,
+                      branchId: state.selectedBranch?.id,
+                      patientId: state.selectedPatient?.id,
+                      clinicId: state.selectedClinic?.id,
+                      basePrice: state.selectedExaminationType?.price,
+                      defaultPaymentMethod: state.selectedPaymentMethod?.id,
+                    ),
+                  ],
                   SizedBox(height: 20.h),
                   _buildNoteField(context),
                 ],
@@ -204,22 +217,18 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
             isDark: isDark,
           ),
           _buildDivider(isDark: isDark),
-          _buildDetailItem(
-            icon: Icons.payment,
-            title: 'Payment Method',
-            value: state.selectedPaymentMethod?.title ?? "N/A",
-            iconColor: Colors.orange,
-            isDark: isDark,
-          ),
-          _buildDivider(isDark: isDark),
-          _buildDetailItem(
-            icon: Icons.attach_money,
-            title: 'Price',
-            value: '\$${state.selectedExaminationType?.price ?? "N/A"}',
-            iconColor: Colors.green,
-            isDark: isDark,
-          ),
-          _buildDivider(isDark: isDark),
+          // Price, discount and payment live in the money card below (new
+          // appointments); an edit keeps the bill's money as it is.
+          if (widget.isUpdated) ...[
+            _buildDetailItem(
+              icon: Icons.attach_money,
+              title: 'Price',
+              value: '${state.selectedExaminationType?.price ?? "N/A"} EGP (base price)',
+              iconColor: Colors.green,
+              isDark: isDark,
+            ),
+            _buildDivider(isDark: isDark),
+          ],
           _buildDetailItem(
             icon: Icons.date_range,
             title: 'Date',
@@ -422,6 +431,12 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
                           note: cubit.noteController.text),
                     ));
                   } else {
+                    final problem = cubit.money.problem;
+                    if (problem != null) {
+                      if (!context.mounted) return;
+                      SnackbarService.showError(context, message: problem);
+                      return;
+                    }
                     cubit.add(CreateAppointmentEvent(
                         note: cubit.noteController.text));
                   }

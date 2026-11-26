@@ -70,9 +70,9 @@ class _FormDataAppointmentState extends State<FormDataAppointment> {
     cubit.add(ValidateFieldEvent('examinationType', isExamValid));
     if (!isExamValid) isValid = false;
 
-    final isPaymentValid = state.selectedPaymentMethod != null;
-    cubit.add(ValidateFieldEvent('paymentMethod', isPaymentValid));
-    if (!isPaymentValid) isValid = false;
+    // The payment method is optional here: money (and how it was paid) is
+    // chosen on the last step, and only when the patient pays at booking.
+    cubit.add(ValidateFieldEvent('paymentMethod', true));
 
     if (isValid) {
       try {
@@ -254,7 +254,7 @@ class _FormDataAppointmentState extends State<FormDataAppointment> {
           isValid: state.validationState['paymentMethod'] ?? true,
           validateText: "Must Select Payment Method",
           selectedValue: state.selectedPaymentMethod?.title,
-          hintText: 'Select Payment Method',
+          hintText: 'Payment method (optional)',
           readOnly: state.selectedClinic == null,
           itemAsString: (item) => item.title.toString(),
           onItemSelected: (item) {

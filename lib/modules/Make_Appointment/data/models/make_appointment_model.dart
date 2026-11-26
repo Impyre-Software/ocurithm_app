@@ -11,7 +11,23 @@ class MakeAppointmentModel {
     this.note,
     this.clinic,
     this.id,
+    this.payment,
+    this.discount,
+    this.couponCode,
+    this.source,
   });
+
+  /// The appointment source id (cycle 4 item 11).
+  String? source;
+
+  /// Money taken at booking: `{amount, paymentMethod}`. Without it the booking is
+  /// unpaid, and [paymentMethod] must then be left empty: on its own the API reads
+  /// it as "paid in full" (what older builds meant).
+  Map<String, dynamic>? payment;
+
+  /// `{type: fixed|percentage, value, reason}`; needs `applyDiscounts`.
+  Map<String, dynamic>? discount;
+  String? couponCode;
 
   String? patient;
   String? id;
@@ -53,5 +69,9 @@ class MakeAppointmentModel {
         "note": note,
         "clinic": clinic,
         "id": id,
+        if (payment != null) "payment": payment,
+        if (discount != null) "discount": discount,
+        if (couponCode != null && couponCode!.isNotEmpty) "couponCode": couponCode,
+        if (source != null) "source": source,
       };
 }

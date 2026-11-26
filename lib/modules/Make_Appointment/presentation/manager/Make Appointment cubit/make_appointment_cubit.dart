@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../data/models/booking_money.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ocurithm/modules/Make_Appointment/data/models/make_appointment_model.dart';
 import 'package:rxdart/rxdart.dart';
@@ -29,6 +30,10 @@ class MakeAppointmentCubit
   final TextEditingController searchController = TextEditingController();
 
   final _searchSubject = BehaviorSubject<String>();
+
+  /// Discount or coupon, and money taken now, set by the last step's money card
+  /// (new appointments only). Read when the appointment is created.
+  final BookingMoney money = BookingMoney();
 
   MakeAppointmentCubit(this.makeAppointmentRepo)
       : super(MakeAppointmentState()) {
@@ -135,13 +140,18 @@ class MakeAppointmentCubit
           doctor: state.selectedDoctor?.id,
           branch: state.selectedBranch?.id,
           datetime: state.selectedTime?.toUtc(),
-          paymentMethod: state.selectedPaymentMethod?.id,
+          // Sent only with a payment: alone, the API reads it as paid in full.
+          paymentMethod: money.payment != null ? money.paymentMethod : null,
           examinationType: state.selectedExaminationType?.id,
           patient: state.selectedPatient?.id,
           status: "Scheduled",
           clinic: state.selectedClinic?.id,
           note:
               noteController.text.isNotEmpty ? noteController.text : event.note,
+          payment: money.payment,
+          discount: money.discount,
+          couponCode: money.couponCode,
+          source: money.source?.id,
         ),
       );
 
@@ -248,8 +258,7 @@ class MakeAppointmentCubit
     final allFilled = state.selectedDoctor != null &&
         state.selectedPatient != null &&
         state.selectedBranch != null &&
-        state.selectedExaminationType != null &&
-        state.selectedPaymentMethod != null;
+        state.selectedExaminationType != null;
 
     emit(state.copyWith(
         validationState: newValidationState, areAllFieldsFilled: allFilled));

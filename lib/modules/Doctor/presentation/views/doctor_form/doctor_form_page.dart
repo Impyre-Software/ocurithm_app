@@ -43,6 +43,7 @@ import '../../manager/doctor_branch_actions_cubit/doctor_branch_actions_cubit.da
 import '../../manager/get_doctor_examinations_cubit/get_doctor_examinations_cubit.dart';
 import 'widgets/add_doctor_branch_dialog.dart';
 import 'widgets/doctor_examinations_section.dart';
+import '../../../../Finance/presentation/pay_rates.dart';
 
 // Helper class for info items
 class _InfoItemData {
@@ -666,6 +667,10 @@ class _DoctorFormViewState extends State<DoctorFormView> {
                       .doctor
                       ?.capabilities),
             if (!_isAddMode) const HeightSpacer(size: 20),
+
+            // Pay (cycle 4 item 9): hides itself for anyone who can't manage rates.
+            if (!_isAddMode && widget.doctorId != null)
+              PayRatesCard(userId: widget.doctorId!),
 
             // Birth Date Picker
             _buildBirthDatePicker(context, theme, isDark),

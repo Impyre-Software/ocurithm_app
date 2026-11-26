@@ -410,7 +410,7 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
   /// draft and only counts the prescription on `'create'`.
   Map<String, dynamic> getFinalizationData({
     String action = 'create',
-    String? saveReasonId,
+    List<String> saveReasonIds = const [],
   }) {
     return {
       'diagnosis':
@@ -419,7 +419,7 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
       'actions': prescriptionsList.map((action) => action.toJson()).toList(),
       'action': action,
       // Only meaningful on a draft save; the backend ignores it otherwise.
-      if (action == 'save' && saveReasonId != null) 'saveReason': saveReasonId,
+      if (action == 'save' && saveReasonIds.isNotEmpty) 'saveReasons': saveReasonIds,
     };
   }
 
@@ -1989,7 +1989,7 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
                 id: widget.examination?.id ?? '',
                 data: getFinalizationData(
                   action: 'save',
-                  saveReasonId: pick.id,
+                  saveReasonIds: pick.ids,
                 ),
               );
         },

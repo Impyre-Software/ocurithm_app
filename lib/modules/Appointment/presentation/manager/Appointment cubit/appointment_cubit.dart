@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ocurithm/core/utils/snackbar_service.dart';
 import 'package:rxdart/rxdart.dart';
+import '../../../../Billing/data/models/billing_models.dart';
 import '../../../../Branch/data/model/branches_model.dart' as branch;
 import '../../../../Doctor/data/model/doctor_model.dart';
 import '../../../data/models/appointment_model.dart' as model;
@@ -37,6 +38,7 @@ class AppointmentCubit extends Bloc<AppointmentEvent, AppointmentState> {
     on<SearchChangedEvent>(_onSearchChanged);
     on<RefreshAppointmentsEvent>(_onRefreshAppointments);
     on<LocalUpdateAppointmentStatusEvent>(_onLocalUpdateStatus);
+    on<LocalUpdateAppointmentBillingEvent>(_onLocalUpdateBilling);
 
     // Listen to search subject with debounce
     _searchSubject
@@ -152,6 +154,8 @@ class AppointmentCubit extends Bloc<AppointmentEvent, AppointmentState> {
         date: event.date,
         doctor: event.doctor,
         cancellationReason: event.cancellationReason,
+        payment: event.payment,
+        refund: event.refund,
       );
 
       SnackbarService.showSuccess(
@@ -255,6 +259,25 @@ class AppointmentCubit extends Bloc<AppointmentEvent, AppointmentState> {
         ));
       }
     }
+  }
+
+  void _onLocalUpdateBilling(
+      LocalUpdateAppointmentBillingEvent event, Emitter<AppointmentState> emit) {
+    if (state.appointments == null) return;
+    final updatedList =
+        List<model.Appointment>.from(state.appointments!.appointments);
+    final index = updatedList.indexWhere((e) => e.id.toString() == event.id);
+    if (index == -1) return;
+    updatedList[index] = updatedList[index].copyWith(billing: event.billing);
+    emit(state.copyWith(
+      appointments: model.AppointmentModel(
+        appointments: updatedList,
+        total: state.appointments!.total,
+        totalPages: state.appointments!.totalPages,
+        error: '',
+      ),
+      groupedAppointments: AppointmentHelper.groupAppointmentsByTimeSlot(updatedList),
+    ));
   }
 
   @override

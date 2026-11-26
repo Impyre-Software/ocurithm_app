@@ -13,8 +13,79 @@ import '../manger/main_cubit.dart';
 import '../manger/main_state.dart';
 import '../../../modules/profile/presentation/views/profile_view.dart';
 
-class CustomDrawer extends StatelessWidget {
+class CustomDrawer extends StatefulWidget {
   const CustomDrawer({super.key});
+
+  @override
+  State<CustomDrawer> createState() => _CustomDrawerState();
+}
+
+class _CustomDrawerState extends State<CustomDrawer> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Search (cycle 4 item 4): the pages the user can open whose name, section
+  /// or keywords match, as one flat list. Enter opens the first.
+  Widget _buildSearchField(BuildContext context, List<DrawerItem> matches, MainCubit cubit) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      child: TextField(
+        controller: _search,
+        textInputAction: TextInputAction.go,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) {
+          if (matches.isEmpty) return;
+          cubit.currentIndex = matches.first.index;
+          Navigator.pop(context);
+        },
+        decoration: InputDecoration(
+          hintText: 'Search pages',
+          prefixIcon: const Icon(Icons.search, size: 20),
+          suffixIcon: _search.text.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.clear, size: 18),
+                  onPressed: () => setState(_search.clear),
+                ),
+          isDense: true,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchResults(BuildContext context, List<DrawerItem> matches, MainCubit cubit) {
+    if (matches.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text('No page matches "${_search.text.trim()}"',
+            textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
+      );
+    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final color = isDark ? Colors.white : Colors.black;
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: matches
+          .map((item) => ListTile(
+                dense: true,
+                leading: SvgPicture.asset(item.icon,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn), width: 22, height: 22),
+                title: Text(item.title, style: appStyle(context, 16, color, FontWeight.w600)),
+                subtitle: item.group == null ? null : Text(item.group!),
+                onTap: () {
+                  cubit.currentIndex = item.index;
+                  Navigator.pop(context);
+                },
+              ))
+          .toList(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,13 +93,20 @@ class CustomDrawer extends StatelessWidget {
       builder: (context, state) {
         final mainCubit = MainCubit.get(context);
         final drawerGroups = mainCubit.drawerGroups;
+        final searching = _search.text.trim().isNotEmpty;
+        final matches = searching
+            ? mainCubit.drawerItems.where((item) => item.matches(_search.text)).toList()
+            : const <DrawerItem>[];
 
         return Drawer(
           child: Column(
             children: [
               _buildUserInfo(context),
+              _buildSearchField(context, matches, mainCubit),
               Expanded(
-                child: ListView.builder(
+                child: searching
+                    ? _buildSearchResults(context, matches, mainCubit)
+                    : ListView.builder(
                   padding: EdgeInsets.zero,
                   itemCount: drawerGroups.length,
                   itemBuilder: (context, groupIndex) {

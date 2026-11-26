@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../Billing/data/models/billing_models.dart';
+import '../../../../Billing/presentation/widgets/billing_widgets.dart';
 import '../../../data/models/appointment_model.dart';
 
-/// Asks why before cancelling. Resolves to the chosen reason, or null when the
-/// user backs out. A reason is required (the API rejects a cancel without one),
-/// and "Other" requires the typed text. Mirrors web's `AppointmentCancelDialog`.
-Future<AppointmentCancellationReason?> showCancellationReasonSheet(
+/// What the cancel sheet decided: why, and what happens to money already paid
+/// (`null` when nothing was paid; the API then has nothing to refund).
+class CancellationDecision {
+  CancellationDecision({required this.reason, this.refund});
+
+  final AppointmentCancellationReason reason;
+  final Map<String, dynamic>? refund;
+}
+
+/// Asks why before cancelling and, when the patient paid, whether to refund.
+/// Resolves to the decision, or null when the user backs out. A reason is
+/// required (the API rejects a cancel without one), and "Other" requires the
+/// typed text. Mirrors web's `AppointmentCancelDialog`.
+Future<CancellationDecision?> showCancellationReasonSheet(
     BuildContext context, Appointment appointment) {
-  return showModalBottomSheet<AppointmentCancellationReason>(
+  return showModalBottomSheet<CancellationDecision>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
@@ -30,25 +42,124 @@ class _CancelAppointmentSheet extends StatefulWidget {
 class _CancelAppointmentSheetState extends State<_CancelAppointmentSheet> {
   String? _code;
   final _noteController = TextEditingController();
+  final _refundAmount = TextEditingController();
+  String _refundMode = 'full';
+  String? _refundMethod;
 
   @override
   void dispose() {
     _noteController.dispose();
+    _refundAmount.dispose();
     super.dispose();
   }
 
   bool get _isOther => _code == 'other';
 
+  /// Money the patient has paid on this visit's open bill.
+  num get _paid {
+    final billing = widget.appointment.billing;
+    return billing != null && billing.isOpen ? billing.paidNet : 0;
+  }
+
+  num? get _partial => num.tryParse(_refundAmount.text.trim());
+
+  bool get _refundValid {
+    if (_paid <= 0 || _refundMode != 'partial') return true;
+    final value = _partial;
+    return value != null && value >= 0 && value <= _paid && _refundMethod != null;
+  }
+
   bool get _isValid =>
-      _code != null && (!_isOther || _noteController.text.trim().isNotEmpty);
+      _code != null &&
+      (!_isOther || _noteController.text.trim().isNotEmpty) &&
+      _refundValid;
 
   void _submit() {
     if (!_isValid) return;
+    Map<String, dynamic>? refund;
+    if (_paid > 0) {
+      refund = _refundMode == 'partial'
+          ? {'mode': 'partial', 'amount': _partial, 'paymentMethod': _refundMethod}
+          : {'mode': _refundMode};
+    }
     Navigator.pop(
       context,
-      AppointmentCancellationReason(
-        code: _code!,
-        note: _isOther ? _noteController.text.trim() : null,
+      CancellationDecision(
+        reason: AppointmentCancellationReason(
+          code: _code!,
+          note: _isOther ? _noteController.text.trim() : null,
+        ),
+        refund: refund,
+      ),
+    );
+  }
+
+  Widget _refundSection(ThemeData theme) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.dividerColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Money paid: ${formatMoney(_paid)}',
+              style: const TextStyle(fontWeight: FontWeight.w600)),
+          RadioGroup<String>(
+            groupValue: _refundMode,
+            onChanged: (value) => setState(() => _refundMode = value ?? 'full'),
+            child: const Column(
+              children: [
+                RadioListTile<String>(
+                  value: 'full',
+                  title: Text('Refund in full'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                RadioListTile<String>(
+                  value: 'keep',
+                  title: Text('Keep as cancellation fee'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                RadioListTile<String>(
+                  value: 'partial',
+                  title: Text('Refund part, keep the rest'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ],
+            ),
+          ),
+          if (_refundMode == 'partial') ...[
+            TextField(
+              controller: _refundAmount,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: 'Refund amount (up to ${formatMoney(_paid)})',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            PaymentMethodDropdown(
+              value: _refundMethod,
+              clinicId: widget.appointment.clinic?.id,
+              label: 'Refund from',
+              onChanged: (value) => setState(() => _refundMethod = value),
+            ),
+            if (_partial != null && _partial! <= _paid)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '${formatMoney(_paid - _partial!)} is kept as a cancellation fee.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }
@@ -118,6 +229,7 @@ class _CancelAppointmentSheetState extends State<_CancelAppointmentSheet> {
                 ),
               ),
             ],
+            if (_paid > 0) _refundSection(theme),
             const SizedBox(height: 12),
             Row(
               children: [
