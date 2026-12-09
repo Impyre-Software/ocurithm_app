@@ -48,6 +48,7 @@ class Receptionist {
     this.createdAt,
     this.updatedAt,
     this.id,
+    this.userId,
     this.error,
   });
 
@@ -65,6 +66,9 @@ class Receptionist {
   DateTime? createdAt;
   DateTime? updatedAt;
   String? id;
+
+  /// The linked user account, which pay rates and attendance are kept on.
+  String? userId;
   String? error;
 
   factory Receptionist.fromJson(Map<String, dynamic> json) {
@@ -84,6 +88,9 @@ class Receptionist {
       createdAt: DateTime.tryParse(json["createdAt"] ?? ""),
       updatedAt: DateTime.tryParse(json["updatedAt"] ?? ""),
       id: json["id"],
+      userId: json["user"] is Map
+          ? (json["user"]["id"] ?? json["user"]["_id"])?.toString()
+          : json["user"]?.toString(),
       error: json["error"],
     );
   }

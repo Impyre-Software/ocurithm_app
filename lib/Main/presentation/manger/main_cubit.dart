@@ -1,6 +1,7 @@
 import '../../../modules/Billing/presentation/views/bills_view.dart';
 import '../../../modules/Billing/presentation/views/coupons_view.dart';
 import '../../../modules/Finance/presentation/appointment_sources_view.dart';
+import '../../../modules/Finance/presentation/clinic_scoped.dart';
 import '../../../modules/Finance/presentation/branch_money_views.dart';
 import '../../../modules/Finance/presentation/accounting_report_view.dart';
 import '../../../modules/Finance/presentation/employees_view.dart';
@@ -217,7 +218,7 @@ class MainCubit extends Cubit<MainState> {
         ),
         _DrawerEntry(
           title: "Expense Categories",
-          page: ExpenseCategoriesView(),
+          page: ClinicScoped(title: 'Expense Categories', child: ExpenseCategoriesView()),
           icon: "assets/icons/category.svg",
           anyOf: [
             CapabilityKeys.showExpenses,
@@ -228,7 +229,7 @@ class MainCubit extends Cubit<MainState> {
         ),
         _DrawerEntry(
           title: "Appointment Sources",
-          page: AppointmentSourcesView(),
+          page: ClinicScoped(title: 'Appointment Sources', child: AppointmentSourcesView()),
           icon: "assets/icons/branch.svg",
           anyOf: [
             CapabilityKeys.showAppointmentSources,
@@ -310,7 +311,7 @@ class MainCubit extends Cubit<MainState> {
         ),
         _DrawerEntry(
           title: "Expenses",
-          page: ExpensesView(),
+          page: ClinicScoped(title: 'Expenses', child: ExpensesView()),
           icon: "assets/icons/payment.svg",
           anyOf: [
             CapabilityKeys.showExpenses,
@@ -321,7 +322,7 @@ class MainCubit extends Cubit<MainState> {
         ),
         _DrawerEntry(
           title: "Source Settlements",
-          page: SourceSettlementsView(),
+          page: ClinicScoped(title: 'Source Settlements', child: SourceSettlementsView()),
           icon: "assets/icons/payment.svg",
           anyOf: [
             CapabilityKeys.showAppointmentSources,
@@ -331,7 +332,7 @@ class MainCubit extends Cubit<MainState> {
         ),
         _DrawerEntry(
           title: "Cash by Branch",
-          page: BranchCashView(),
+          page: ClinicScoped(title: 'Cash by Branch', child: BranchCashView()),
           icon: "assets/icons/branch.svg",
           anyOf: [
             CapabilityKeys.showAccounts,
@@ -342,7 +343,7 @@ class MainCubit extends Cubit<MainState> {
         ),
         _DrawerEntry(
           title: "Accounting Report",
-          page: AccountingReportView(),
+          page: ClinicScoped(title: 'Accounting Report', child: AccountingReportView()),
           icon: "assets/icons/branch.svg",
           anyOf: [
             CapabilityKeys.showAccounts,
@@ -353,7 +354,7 @@ class MainCubit extends Cubit<MainState> {
         ),
         _DrawerEntry(
           title: "Branch Summary",
-          page: BranchSummaryView(),
+          page: ClinicScoped(title: 'Branch Summary', child: BranchSummaryView()),
           icon: "assets/icons/branch.svg",
           anyOf: [
             CapabilityKeys.showAccounts,

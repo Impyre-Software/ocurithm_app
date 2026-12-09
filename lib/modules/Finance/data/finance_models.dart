@@ -81,6 +81,7 @@ class Employee {
     this.phone,
     this.branchId,
     this.branchName,
+    this.clinicId,
     required this.isActive,
     required this.rates,
   });
@@ -91,6 +92,7 @@ class Employee {
   final String? phone;
   final String? branchId;
   final String? branchName;
+  final String? clinicId;
   final bool isActive;
   final PayRates rates;
 
@@ -101,6 +103,7 @@ class Employee {
         phone: json['phone']?.toString(),
         branchId: fId(json['branch']),
         branchName: fName(json['branch']),
+        clinicId: fId(json['clinic']),
         isActive: json['isActive'] != false,
         rates: PayRates.fromJson(json),
       );

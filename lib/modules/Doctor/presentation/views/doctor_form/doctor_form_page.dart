@@ -679,9 +679,11 @@ class _DoctorFormViewState extends State<DoctorFormView> {
             if (!_isAddMode) const HeightSpacer(size: 20),
 
             // Pay (cycle 4 item 9): hides itself for anyone who can't manage rates.
-            if (!_isAddMode && widget.doctorId != null)
-              PayRatesCard(userId: widget.doctorId!),
-              AttendanceCard(userId: widget.doctorId!),
+            if (!_isAddMode && _loadedDoctor?.userId != null) ...[
+              PayRatesCard(userId: _loadedDoctor!.userId!),
+              AttendanceCard(
+                  userId: _loadedDoctor!.userId!, userName: _loadedDoctor!.name),
+            ],
 
             // Birth Date Picker
             _buildBirthDatePicker(context, theme, isDark),

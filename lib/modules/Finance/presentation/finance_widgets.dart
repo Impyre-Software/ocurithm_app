@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/api/clinic_scope.dart';
 import '../../../core/utils/auth_service.dart';
 import '../../../core/utils/capability_keys.dart';
 import '../../../core/utils/capability_services.dart';
@@ -30,15 +31,18 @@ DateTimeRange thisMonth() {
       start: DateTime(now.year, now.month, 1), end: DateTime(now.year, now.month + 1, 0));
 }
 
-/// The clinic's branches, loaded once per app run.
+/// A clinic's branches, loaded once per app run for each clinic.
 class BranchOptions {
-  static Future<List<Option>>? _future;
+  static final Map<String, Future<List<Option>>> _byClinic = {};
 
-  static Future<List<Option>> load() =>
-      _future ??= FinanceRepo().branches().catchError((Object e) {
-        _future = null;
-        throw e;
-      });
+  static Future<List<Option>> load([String? clinic]) {
+    final key = clinic ?? ClinicScope.active ?? '';
+    return _byClinic[key] ??=
+        FinanceRepo().branches(clinic: clinic).catchError((Object e) {
+      _byClinic.remove(key);
+      throw e;
+    });
+  }
 }
 
 /// Branch filter for accounting screens: null means all branches. Branch users
@@ -50,12 +54,16 @@ class BranchFilterField extends StatelessWidget {
     required this.onChanged,
     this.allowAll = true,
     this.label = 'Branch',
+    this.clinic,
   });
 
   final String? value;
   final ValueChanged<String?> onChanged;
   final bool allowAll;
   final String label;
+
+  /// Limits the list to one clinic, for a super admin outside a scoped screen.
+  final String? clinic;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +79,7 @@ class BranchFilterField extends StatelessWidget {
       );
     }
     return FutureBuilder<List<Option>>(
-      future: BranchOptions.load(),
+      future: BranchOptions.load(clinic),
       builder: (context, snapshot) {
         final branches = snapshot.data ?? const <Option>[];
         final selected = branches.any((b) => b.id == value) ? value : null;

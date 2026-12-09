@@ -1,4 +1,5 @@
 import 'package:ocurithm/core/api/api_handler.dart';
+import 'package:ocurithm/core/api/clinic_scope.dart';
 
 /// Money cards and breakdowns for the dashboard (cycle 6 item 1).
 class DashboardMoney {
@@ -83,7 +84,8 @@ class DashboardExtrasRepo {
   String _noon(DateTime day) =>
       DateTime.utc(day.year, day.month, day.day, 12).toIso8601String();
 
-  Future<DashboardMoney> money({DateTime? start, DateTime? end, String? branch, bool compare = false}) async {
+  Future<DashboardMoney> money(
+      {DateTime? start, DateTime? end, String? branch, bool compare = false, String? clinic}) async {
     final result = await _api.get<DashboardMoney>(
       'dashboard/money',
       queryParameters: {
@@ -93,6 +95,7 @@ class DashboardExtrasRepo {
         if (compare && branch == null) 'compare': true,
       },
       cancelKey: 'dashboardMoney',
+      options: ClinicScope.options(clinic),
       fromJson: (json) => DashboardMoney(Map<String, dynamic>.from(json as Map)),
     );
     if (result.success == true && result.data != null) return result.data!;

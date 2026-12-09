@@ -578,9 +578,12 @@ class _ReceptionistFormViewState extends State<ReceptionistFormView> {
             if (!_isAddMode) const HeightSpacer(size: 20),
 
             // Pay (cycle 4 item 9): hides itself for anyone who can't manage rates.
-            if (!_isAddMode && widget.receptionistId != null)
-              PayRatesCard(userId: widget.receptionistId!),
-              AttendanceCard(userId: widget.receptionistId!),
+            if (!_isAddMode && _loadedReceptionist?.userId != null) ...[
+              PayRatesCard(userId: _loadedReceptionist!.userId!),
+              AttendanceCard(
+                  userId: _loadedReceptionist!.userId!,
+                  userName: _loadedReceptionist!.name),
+            ],
 
             // Birth Date Picker
             _buildBirthDatePicker(context, theme, isDark),

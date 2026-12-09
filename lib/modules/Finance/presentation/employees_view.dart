@@ -11,6 +11,7 @@ import '../data/finance_models.dart';
 import '../data/finance_repo.dart';
 import 'finance_widgets.dart';
 import 'attendance_card.dart';
+import 'clinic_scoped.dart';
 import 'pay_rates.dart';
 
 /// Management → Employees (cycle 4 item 8): staff who never log in (nurses,
@@ -197,21 +198,8 @@ class _EmployeesViewState extends State<EmployeesView> {
                         children: [
                           if (!employee.isActive)
                             Text('Inactive', style: TextStyle(color: theme.hintColor)),
-                          if (canManageAttendance && employee.rates.hourlyRate != null)
-                            IconButton(
-                              tooltip: 'Attendance',
-                              icon: const Icon(Icons.access_time),
-                              onPressed: () => showModalBottomSheet<void>(
-                                context: context,
-                                isScrollControlled: true,
-                                useSafeArea: true,
-                                builder: (_) => SingleChildScrollView(
-                                  padding: const EdgeInsets.all(16),
-                                  child: AttendanceCard(
-                                      userId: employee.id, userName: employee.name),
-                                ),
-                              ),
-                            ),
+                          if (employee.rates.hourlyRate != null)
+                            AttendanceButton(userId: employee.id, userName: employee.name),
                           if (_canManage)
                             IconButton(
                               tooltip: 'Delete',
@@ -246,6 +234,10 @@ class _EmployeeFormState extends State<_EmployeeForm> {
   late final _jobTitle = TextEditingController(text: e?.jobTitle ?? '');
   late final _phone = TextEditingController(text: e?.phone ?? '');
   late String? _branch = e?.branchId ?? AccountingScope.ownBranchId;
+  late String? _clinic = e?.clinicId;
+  // A super admin names the clinic of a new employee; for everyone else the API
+  // takes it from the signed-in user.
+  late final bool _needsClinic = e == null && isCrossClinicUser;
   late bool _isActive = e?.isActive ?? true;
   late PayRates? _rates = e?.rates ?? const PayRates();
   bool _saving = false;
@@ -258,7 +250,8 @@ class _EmployeeFormState extends State<_EmployeeForm> {
     super.dispose();
   }
 
-  bool get _isValid => _name.text.trim().length >= 2 && _rates != null;
+  bool get _isValid =>
+      _name.text.trim().length >= 2 && _rates != null && (!_needsClinic || _clinic != null);
 
   Future<void> _save() async {
     setState(() => _saving = true);
@@ -268,6 +261,7 @@ class _EmployeeFormState extends State<_EmployeeForm> {
         'jobTitle': _jobTitle.text.trim(),
         'phone': _phone.text.trim(),
         'branch': _branch,
+        if (_needsClinic) 'clinic': _clinic,
         'isActive': _isActive,
         ..._rates!.toJson(),
       }, id: e?.id);
@@ -297,6 +291,16 @@ class _EmployeeFormState extends State<_EmployeeForm> {
             Text('Employees never log in: no password or capabilities.',
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor)),
             const SizedBox(height: 16),
+            if (_needsClinic) ...[
+              ClinicField(
+                value: _clinic,
+                onChanged: (value) => setState(() {
+                  _clinic = value;
+                  _branch = null;
+                }),
+              ),
+              const SizedBox(height: 12),
+            ],
             TextField(
               controller: _name,
               onChanged: (_) => setState(() {}),
@@ -316,6 +320,8 @@ class _EmployeeFormState extends State<_EmployeeForm> {
             ),
             const SizedBox(height: 12),
             BranchFilterField(
+              key: ValueKey(_clinic),
+              clinic: _clinic,
               value: _branch,
               allowAll: true,
               label: 'Branch (empty: clinic-wide)',

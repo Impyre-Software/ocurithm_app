@@ -1,5 +1,6 @@
 import '../../../core/api/api_constants.dart';
 import '../../../core/api/api_handler.dart';
+import '../../../core/api/clinic_scope.dart';
 import 'finance_models.dart';
 
 /// Cycle 4 endpoints: employees, payees, pay rates, expenses and categories,
@@ -16,9 +17,11 @@ class FinanceRepo {
   }
 
   Future<T> _get<T>(String path, T Function(dynamic json) parse, String fallback,
-      {Map<String, dynamic>? query}) async {
+      {Map<String, dynamic>? query, String? clinic}) async {
     final result = await _api.get<T>(path,
-        queryParameters: query == null ? null : _clean(query), fromJson: parse);
+        queryParameters: query == null ? null : _clean(query),
+        options: ClinicScope.options(clinic),
+        fromJson: parse);
     return _unwrap(result, fallback);
   }
 
@@ -48,13 +51,25 @@ class FinanceRepo {
 
   // ---------------------------------------------------------------- lookups
 
-  Future<List<Option>> branches() => _get(
-        ApiConstants.branches,
-        (json) => fList(json, 'branches')
+  Future<List<Option>> clinics() => _get(
+        ApiConstants.clinics,
+        (json) => fList(json, 'clinics')
             .map((x) => Option(fId(x) ?? '', x['name']?.toString() ?? ''))
             .toList(),
-        'Could not load branches',
+        'Could not load clinics',
         query: {'pagination': 'false'},
+      );
+
+  /// A branch's `subtitle` is its clinic id.
+  Future<List<Option>> branches({String? clinic}) => _get(
+        ApiConstants.branches,
+        (json) => fList(json, 'branches')
+            .map((x) => Option(fId(x) ?? '', x['name']?.toString() ?? '',
+                subtitle: fId(x['clinic'])))
+            .toList(),
+        'Could not load branches',
+        query: {'pagination': 'false', 'clinic': clinic},
+        clinic: clinic,
       );
 
   // ---------------------------------------------------------------- employees
@@ -100,11 +115,14 @@ class FinanceRepo {
 
   // ---------------------------------------------------------------- expenses
 
-  Future<List<ExpenseCategory>> expenseCategories({String? type, bool? isActive}) => _get(
+  Future<List<ExpenseCategory>> expenseCategories(
+          {String? type, bool? isActive, String? clinic}) =>
+      _get(
         'expense-categories',
         (json) => fList(json, 'categories').map(ExpenseCategory.fromJson).toList(),
         'Could not load expense categories',
         query: {'type': type, 'isActive': isActive?.toString()},
+        clinic: clinic,
       );
 
   Future<void> saveExpenseCategory(Map<String, dynamic> body, {String? id}) => id == null
@@ -146,13 +164,14 @@ class FinanceRepo {
       _get('expenses/$id', (json) => Expense.fromJson(fMap(json)), 'Could not load the expense');
 
   /// Accounts an expense can be paid from (front desk included).
-  Future<List<Option>> expenseAccounts() => _get(
+  Future<List<Option>> expenseAccounts({String? clinic}) => _get(
         'expenses/accounts',
         (json) => fList(json, 'accounts')
             .map((x) => Option(fId(x) ?? '', x['name']?.toString() ?? '',
                 subtitle: x['accountType']?.toString()))
             .toList(),
         'Could not load accounts',
+        clinic: clinic,
       );
 
   Future<Expense> saveExpense(Map<String, dynamic> body, {String? id}) => id == null
@@ -183,11 +202,12 @@ class FinanceRepo {
 
   // ---------------------------------------------------------------- sources
 
-  Future<List<AppointmentSource>> sources({bool? isActive}) => _get(
+  Future<List<AppointmentSource>> sources({bool? isActive, String? clinic}) => _get(
         'appointment-sources',
         (json) => fList(json, 'sources').map(AppointmentSource.fromJson).toList(),
         'Could not load appointment sources',
         query: {'isActive': isActive?.toString()},
+        clinic: clinic,
       );
 
   Future<void> saveSource(Map<String, dynamic> body, {String? id}) => id == null
