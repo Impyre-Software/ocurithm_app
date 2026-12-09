@@ -1,3 +1,4 @@
+import 'package:ocurithm/modules/Finance/presentation/attendance_card.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,6 +23,10 @@ import 'package:ocurithm/core/Network/shared.dart';
 import '../../../../modules/Login/data/model/login_response.dart';
 import '../../../../core/utils/snackbar_service.dart';
 import '../manager/profile_actions_cubit/profile_actions_cubit.dart';
+import '../../../Finance/presentation/pay_rates.dart';
+import '../../../../core/utils/auth_service.dart';
+import '../../../Doctor/data/model/doctor_model.dart';
+import '../../../Doctor/presentation/views/doctor_form/widgets/week_overview.dart';
 
 class ProfileView extends StatelessWidget {
   const ProfileView({super.key});
@@ -205,6 +210,34 @@ class _ProfileViewBodyState extends State<ProfileViewBody> {
                       SizedBox(height: 10.h),
                       _buildOrganizationCard(context, profile, cardColor,
                           textColor, subTextColor, isDark),
+
+                      // A doctor's week: branches and shifts (cycle 5 item 8).
+                      if ((profile.metadata?.branches ?? const []).isNotEmpty) ...[
+                        SizedBox(height: 25.h),
+                        _buildSectionTitle(context, "My week", textColor),
+                        SizedBox(height: 10.h),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: WeekOverview(
+                            entries: profile.metadata!.branches
+                                .whereType<Map>()
+                                .map((b) => BranchElement.fromJson(
+                                    Map<String, dynamic>.from(b)))
+                                .toList(),
+                          ),
+                        ),
+                      ],
+
+                      // An admin's own pay (cycle 4 item 9); hidden when refused.
+                      if (AuthService.isAdmin && AuthService.currentUser?.id != null)
+                        PayRatesCard(userId: AuthService.currentUser!.id!),
+                        AttendanceCard(
+                            userId: AuthService.currentUser!.id!,
+                            userName: AuthService.currentUser!.name),
 
                       SizedBox(height: 40.h),
                     ],

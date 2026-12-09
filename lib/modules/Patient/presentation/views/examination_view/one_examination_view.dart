@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../Billing/presentation/views/bill_page.dart';
+import '../../../../Billing/presentation/widgets/billing_widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:ocurithm/core/utils/capability_keys.dart';
@@ -40,6 +42,17 @@ class _OneExaminationViewState extends State<OneExaminationView> {
             title: const Text("Examination Details"),
             actions: [
               if (state.examination != null && !state.isLoading) ...[
+                // The visit's bill (its examination, add-ons, payments).
+                if (state.examination!.examination?.appointment?.id != null &&
+                    canViewBills())
+                  IconButton(
+                    tooltip: 'View bill',
+                    onPressed: () => Get.to(() => BillPage(
+                        appointmentId:
+                            state.examination!.examination!.appointment!.id.toString())),
+                    icon: const Icon(Icons.receipt_long_outlined,
+                        color: Colors.white),
+                  ),
                 IconButton(
                   onPressed: () {
                     ExaminationPdfService.generateAndPrintOneExamination(

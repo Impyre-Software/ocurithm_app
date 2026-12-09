@@ -10,6 +10,7 @@ import 'package:ocurithm/modules/Appointment/data/models/appointment_model.dart'
 import '../../../../../core/utils/colors.dart';
 import '../../../data/models/make_appointment_model.dart';
 import '../../manager/Make Appointment cubit/make_appointment_cubit.dart';
+import 'booking_money_card.dart';
 
 class AppointmentPreviewContent extends StatefulWidget {
   final bool isUpdated;
@@ -66,6 +67,20 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
               child: Column(
                 children: [
                   _buildPreviewCard(context, state),
+                  ...[
+                    SizedBox(height: 20.h),
+                    BookingMoneyCard(
+                      edit: widget.isUpdated,
+                      initialSource: widget.appointment?.source?.id,
+                      money: context.read<MakeAppointmentCubit>().money,
+                      examinationTypeId: state.selectedExaminationType?.id,
+                      branchId: state.selectedBranch?.id,
+                      patientId: state.selectedPatient?.id,
+                      clinicId: state.selectedClinic?.id,
+                      basePrice: state.selectedExaminationType?.price,
+                      defaultPaymentMethod: state.selectedPaymentMethod?.id,
+                    ),
+                  ],
                   SizedBox(height: 20.h),
                   _buildNoteField(context),
                 ],
@@ -179,6 +194,16 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
             isDark: isDark,
           ),
           _buildDivider(isDark: isDark),
+          if (state.selectedAssistantName != null) ...[
+            _buildDetailItem(
+              icon: Icons.people_alt_outlined,
+              title: 'Assistant',
+              value: state.selectedAssistantName!,
+              iconColor: Colorz.primaryColor,
+              isDark: isDark,
+            ),
+            _buildDivider(isDark: isDark),
+          ],
           _buildDetailItem(
             icon: Icons.person_outline,
             title: 'Patient',
@@ -204,22 +229,18 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
             isDark: isDark,
           ),
           _buildDivider(isDark: isDark),
-          _buildDetailItem(
-            icon: Icons.payment,
-            title: 'Payment Method',
-            value: state.selectedPaymentMethod?.title ?? "N/A",
-            iconColor: Colors.orange,
-            isDark: isDark,
-          ),
-          _buildDivider(isDark: isDark),
-          _buildDetailItem(
-            icon: Icons.attach_money,
-            title: 'Price',
-            value: '\$${state.selectedExaminationType?.price ?? "N/A"}',
-            iconColor: Colors.green,
-            isDark: isDark,
-          ),
-          _buildDivider(isDark: isDark),
+          // Price, discount and payment live in the money card below (new
+          // appointments); an edit keeps the bill's money as it is.
+          if (widget.isUpdated) ...[
+            _buildDetailItem(
+              icon: Icons.attach_money,
+              title: 'Price',
+              value: '${state.selectedExaminationType?.price ?? "N/A"} EGP (base price)',
+              iconColor: Colors.green,
+              isDark: isDark,
+            ),
+            _buildDivider(isDark: isDark),
+          ],
           _buildDetailItem(
             icon: Icons.date_range,
             title: 'Date',
@@ -408,8 +429,44 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
                   );
                 } else {
                   if (widget.isUpdated == true) {
+                    final money = cubit.money;
+                    final problem = money.problem;
+                    if (problem != null) {
+                      if (!context.mounted) return;
+                      SnackbarService.showError(context, message: problem);
+                      return;
+                    }
+                    final original = widget.appointment;
+                    if (original?.status == 'Arrived' &&
+                        original?.datetime != null &&
+                        state.selectedTime != null &&
+                        !state.selectedTime!.isAtSameMomentAs(original!.datetime!)) {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (dialog) => AlertDialog(
+                          title: const Text('Patient already arrived'),
+                          content: const Text(
+                              'Moving the visit marks it Delayed and clears the arrival time. Continue?'),
+                          actions: [
+                            TextButton(
+                                onPressed: () => Navigator.pop(dialog, false),
+                                child: const Text('Cancel')),
+                            TextButton(
+                                onPressed: () => Navigator.pop(dialog, true),
+                                child: const Text('Continue')),
+                          ],
+                        ),
+                      );
+                      if (confirmed != true) return;
+                      if (!context.mounted) return;
+                    }
+                    final removeAdjustment = money.adjustmentKind == 'none';
                     cubit.add(EditAppointmentEvent(
                       model: MakeAppointmentModel(
+                          // 'keep' leaves the discount or coupon alone; 'none' removes it.
+                          discount: money.discount,
+                          couponCode: money.couponCode,
+                          source: money.source?.id,
                           id: widget.appointment?.id,
                           doctor: state.selectedDoctor?.id,
                           branch: state.selectedBranch?.id,
@@ -417,11 +474,20 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
                           paymentMethod: state.selectedPaymentMethod?.id,
                           examinationType: state.selectedExaminationType?.id,
                           patient: state.selectedPatient?.id,
-                          status: "Scheduled",
+                          // No status: the API moves an arrived visit to Delayed when
+                          // its time changes (cycle 6 item 8).
                           clinic: state.selectedClinic?.id,
-                          note: cubit.noteController.text),
+                          note: cubit.noteController.text)
+                        ..clearAdjustment = removeAdjustment
+                        ..clearSource = money.sourceTouched && money.source == null,
                     ));
                   } else {
+                    final problem = cubit.money.problem;
+                    if (problem != null) {
+                      if (!context.mounted) return;
+                      SnackbarService.showError(context, message: problem);
+                      return;
+                    }
                     cubit.add(CreateAppointmentEvent(
                         note: cubit.noteController.text));
                   }

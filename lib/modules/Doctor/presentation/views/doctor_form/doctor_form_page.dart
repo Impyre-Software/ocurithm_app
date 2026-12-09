@@ -1,3 +1,4 @@
+import 'package:ocurithm/modules/Finance/presentation/attendance_card.dart';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
@@ -9,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:get/get.dart' as getx;
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -41,8 +41,11 @@ import '../../../../Clinics/data/model/clinics_model.dart';
 import '../../../data/model/doctor_model.dart';
 import '../../manager/doctor_branch_actions_cubit/doctor_branch_actions_cubit.dart';
 import '../../manager/get_doctor_examinations_cubit/get_doctor_examinations_cubit.dart';
-import 'widgets/add_doctor_branch_dialog.dart';
+import '../../../../../core/utils/doctor_schedule.dart';
+import 'widgets/branch_schedule_editor.dart';
+import 'widgets/week_overview.dart';
 import 'widgets/doctor_examinations_section.dart';
+import '../../../../Finance/presentation/pay_rates.dart';
 
 // Helper class for info items
 class _InfoItemData {
@@ -129,6 +132,7 @@ class _DoctorFormViewState extends State<DoctorFormView> {
   late TextEditingController _passwordController;
   late TextEditingController _qualificationsController;
   late TextEditingController _commissionController;
+  late TextEditingController _assistantCommissionController;
 
   // Form state
   String? _imageUrl;
@@ -164,6 +168,7 @@ class _DoctorFormViewState extends State<DoctorFormView> {
     _passwordController = TextEditingController();
     _qualificationsController = TextEditingController();
     _commissionController = TextEditingController();
+    _assistantCommissionController = TextEditingController();
 
     // Load data for edit/view modes
     if (widget.mode != DoctorFormMode.add) {
@@ -190,6 +195,7 @@ class _DoctorFormViewState extends State<DoctorFormView> {
     _passwordController.dispose();
     _qualificationsController.dispose();
     _commissionController.dispose();
+    _assistantCommissionController.dispose();
     super.dispose();
   }
 
@@ -648,6 +654,11 @@ class _DoctorFormViewState extends State<DoctorFormView> {
 
             // Appointment Commission (%)
             _buildCommissionField(theme),
+            const HeightSpacer(size: 16),
+            // When this doctor assists another doctor's appointment (cycle 5).
+            _buildCommissionField(theme,
+                controller: _assistantCommissionController,
+                label: "Assistant Commission (%)"),
             const HeightSpacer(size: 20),
 
             // Is Consultant Checkbox
@@ -666,6 +677,11 @@ class _DoctorFormViewState extends State<DoctorFormView> {
                       .doctor
                       ?.capabilities),
             if (!_isAddMode) const HeightSpacer(size: 20),
+
+            // Pay (cycle 4 item 9): hides itself for anyone who can't manage rates.
+            if (!_isAddMode && widget.doctorId != null)
+              PayRatesCard(userId: widget.doctorId!),
+              AttendanceCard(userId: widget.doctorId!),
 
             // Birth Date Picker
             _buildBirthDatePicker(context, theme, isDark),
@@ -864,12 +880,14 @@ class _DoctorFormViewState extends State<DoctorFormView> {
   /// Per-doctor override for the appointment commission split — the first
   /// level of the cascade, before branch then clinic. Matches web's
   /// DoctorForm: plain 0-100 number field, empty meaning "not set".
-  Widget _buildCommissionField(ThemeData theme) {
+  Widget _buildCommissionField(ThemeData theme,
+      {TextEditingController? controller,
+      String label = "Appointment Commission (%)"}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "Appointment Commission (%)",
+          label,
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
           ),
@@ -881,7 +899,7 @@ class _DoctorFormViewState extends State<DoctorFormView> {
             borderRadius: BorderRadius.circular(12),
           ),
           child: TextFormField(
-            controller: _commissionController,
+            controller: controller ?? _commissionController,
             readOnly: _isReadOnly,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
@@ -1258,6 +1276,10 @@ class _DoctorFormViewState extends State<DoctorFormView> {
       appointmentCommissionPercentage: _commissionController.text.trim().isEmpty
           ? null
           : num.tryParse(_commissionController.text.trim()),
+      assistantCommissionPercentage:
+          _assistantCommissionController.text.trim().isEmpty
+              ? null
+              : num.tryParse(_assistantCommissionController.text.trim()),
     );
 
     // Dispatch appropriate event
@@ -1281,6 +1303,8 @@ class _DoctorFormViewState extends State<DoctorFormView> {
       _qualificationsController.text = doctor.qualifications ?? '';
       _commissionController.text =
           doctor.appointmentCommissionPercentage?.toString() ?? '';
+      _assistantCommissionController.text =
+          doctor.assistantCommissionPercentage?.toString() ?? '';
       _birthDate = doctor.birthDate;
       _imageUrl = doctor.image;
 
@@ -1322,8 +1346,10 @@ class _DoctorFormViewState extends State<DoctorFormView> {
     });
   }
 
-  void _showAddBranchDialog(BuildContext context,
-      {BranchElement? branchToEdit}) {
+  /// Opens the weekly schedule editor (cycle 5): a new branch, or [branchToEdit]'s
+  /// whole week (every entry of that branch).
+  Future<void> _showAddBranchDialog(BuildContext context,
+      {BranchElement? branchToEdit}) async {
     if (_loadedDoctor?.clinic?.id == null) {
       SnackbarService.showError(
         context,
@@ -1332,20 +1358,23 @@ class _DoctorFormViewState extends State<DoctorFormView> {
       return;
     }
 
-    getx.Get.dialog(
-      BlocProvider.value(
-        value: context.read<DoctorBranchActionsCubit>(),
-        child: BlocProvider.value(
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
           value: context.read<GetBranchesCubit>(),
-          child: AddDoctorBranchDialog(
+          child: BranchScheduleEditor(
             doctorId: widget.doctorId!,
             clinicId: _loadedDoctor!.clinic!.id!,
-            existingBranches: _loadedDoctor!.branches ?? [],
-            initialBranch: branchToEdit,
+            entries: _loadedDoctor!.branches ?? [],
+            branchId: branchToEdit?.branch?.id,
           ),
         ),
       ),
     );
+    if (saved == true && context.mounted) {
+      _loadDoctorData();
+      SnackbarService.showSuccess(context, message: "Schedule saved");
+    }
   }
 
   void _confirmDeleteBranch(BuildContext context, BranchElement branch) {
@@ -1438,87 +1467,82 @@ class _DoctorFormViewState extends State<DoctorFormView> {
             );
           }
 
-          // Display branches inline (without old cubit dependency)
-          return ListView.builder(
-            padding: const EdgeInsets.all(0),
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: branches.length,
-            itemBuilder: (context, index) {
-              final branchData = branches[index];
-              final branch = branchData.branch;
-              final availableDays = List<String>.from(branchData.availableDays);
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: theme.cardColor,
-                  boxShadow: [
-                    BoxShadow(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.05)
-                          : Colors.grey.withValues(alpha: 0.2),
-                      spreadRadius: 2,
-                      blurRadius: 5,
-                    ),
-                  ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Branch header
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: theme.primaryColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              branch?.code ?? 'N/A',
-                              style: TextStyle(
-                                color: theme.primaryColor,
-                                fontWeight: FontWeight.bold,
+          // One card per branch, whatever number of entries it is stored as
+          // (cycle 5 item 6), with its shifts per day; then the week overview.
+          final schedules = groupByBranch(branches);
+          final canManage = widget.mode != DoctorFormMode.add &&
+              CacheHelper.getStringList(key: "capabilities")
+                  .contains(CapabilityKeys.manageDoctors);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final schedule in schedules)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: theme.cardColor,
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.05)
+                            : Colors.grey.withValues(alpha: 0.2),
+                        spreadRadius: 2,
+                        blurRadius: 5,
+                      ),
+                    ],
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color:
+                                    theme.primaryColor.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                schedule.branch?.code ?? 'N/A',
+                                style: TextStyle(
+                                  color: theme.primaryColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              branch?.name ?? 'N/A',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: theme.textTheme.bodyLarge?.color,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                schedule.branch?.name ?? 'N/A',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.textTheme.bodyLarge?.color,
+                                ),
                               ),
                             ),
-                          ),
-                          // Edit/Delete Menu
-                          if (widget.mode != DoctorFormMode.add &&
-                              CacheHelper.getStringList(key: "capabilities")
-                                  .contains(CapabilityKeys.manageDoctors))
-                            PopupMenuButton<String>(
-                              icon: Icon(
-                                Icons.more_vert,
-                                color: theme.textTheme.bodyMedium?.color,
-                              ),
-                              onSelected: (value) {
-                                if (value == 'edit') {
-                                  _showAddBranchDialog(context,
-                                      branchToEdit: branchData);
-                                } else if (value == 'delete') {
-                                  _confirmDeleteBranch(context, branchData);
-                                }
-                              },
-                              itemBuilder: (BuildContext context) {
-                                return [
+                            if (canManage)
+                              PopupMenuButton<String>(
+                                icon: Icon(
+                                  Icons.more_vert,
+                                  color: theme.textTheme.bodyMedium?.color,
+                                ),
+                                onSelected: (value) {
+                                  final entry = branches.firstWhere(
+                                      (b) => b.branch?.id == schedule.branchId);
+                                  if (value == 'edit') {
+                                    _showAddBranchDialog(context,
+                                        branchToEdit: entry);
+                                  } else if (value == 'delete') {
+                                    _confirmDeleteBranch(context, entry);
+                                  }
+                                },
+                                itemBuilder: (BuildContext context) => [
                                   PopupMenuItem<String>(
                                     value: 'edit',
                                     child: Row(
@@ -1527,7 +1551,7 @@ class _DoctorFormViewState extends State<DoctorFormView> {
                                             size: 20,
                                             color: theme.primaryColor),
                                         const SizedBox(width: 8),
-                                        const Text('Edit'),
+                                        const Text('Edit schedule'),
                                       ],
                                     ),
                                   ),
@@ -1538,124 +1562,69 @@ class _DoctorFormViewState extends State<DoctorFormView> {
                                         Icon(Icons.delete,
                                             size: 20, color: Colors.red),
                                         SizedBox(width: 8),
-                                        Text('Delete',
+                                        Text('Remove',
                                             style:
                                                 TextStyle(color: Colors.red)),
                                       ],
                                     ),
                                   ),
-                                ];
-                              },
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      // Branch hours
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.access_time,
-                            size: 20,
-                            color: theme.textTheme.bodyMedium?.color
-                                ?.withValues(alpha: 0.7),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Branch Hours:',
-                            style: TextStyle(
-                              color: theme.textTheme.bodyMedium?.color
-                                  ?.withValues(alpha: 0.7),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${branch?.openTime ?? ""} - ${branch?.closeTime ?? ""}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: theme.textTheme.bodyLarge?.color,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      // Available hours
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.schedule,
-                            size: 20,
-                            color: theme.textTheme.bodyMedium?.color
-                                ?.withValues(alpha: 0.7),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Available Hours:',
-                            style: TextStyle(
-                              color: theme.textTheme.bodyMedium?.color
-                                  ?.withValues(alpha: 0.7),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${branchData.availableFrom ?? ""} - ${branchData.availableTo ?? ""}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: theme.textTheme.bodyLarge?.color,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      // Working days
-                      Text(
-                        'Working Days:',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 16,
-                          color: theme.textTheme.bodyLarge?.color,
+                                ],
+                              ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: List<String>.from(branch?.workDays ?? [])
-                            .map((day) {
-                          final isAvailable = availableDays.contains(day);
-                          return Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isAvailable
-                                  ? theme.primaryColor
-                                  : theme.textTheme.bodyMedium?.color
-                                      ?.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              day.substring(0, 1).toUpperCase() +
-                                  day.substring(1),
-                              style: TextStyle(
-                                color: isAvailable
-                                    ? Colors.white
-                                    : theme.textTheme.bodyMedium?.color
-                                        ?.withValues(alpha: 0.6),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
+                        const SizedBox(height: 12),
+                        Text(
+                          'Branch hours: ${schedule.branch?.openTime ?? ""} - ${schedule.branch?.closeTime ?? ""}',
+                          style: TextStyle(
+                            color: theme.textTheme.bodyMedium?.color
+                                ?.withValues(alpha: 0.7),
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        for (final day in kWeekDays)
+                          if (schedule.week[day]!.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 96,
+                                    child: Text(
+                                      dayLabel(day),
+                                      style: TextStyle(
+                                        color: theme.textTheme.bodyMedium?.color
+                                            ?.withValues(alpha: 0.7),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      schedule.week[day]!.join(', '),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: theme.textTheme.bodyLarge?.color,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          );
-                        }).toList(),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              );
-            },
+              Text(
+                'Week overview',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                  color: theme.textTheme.bodyLarge?.color,
+                ),
+              ),
+              const SizedBox(height: 8),
+              WeekOverview(entries: branches),
+            ],
           );
         },
       ),

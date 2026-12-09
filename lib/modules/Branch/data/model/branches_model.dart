@@ -41,6 +41,7 @@ class Branch {
     this.closeTime,
     this.workDays,
     this.defaultDoctorCommissionPercentage,
+    this.defaultAssistantCommissionPercentage,
     this.createdAt,
     this.updatedAt,
     this.id,
@@ -60,6 +61,9 @@ class Branch {
   /// when a doctor has no own override; falls through to the clinic default
   /// when null.
   num? defaultDoctorCommissionPercentage;
+
+  /// Branch default for the assistant doctor's commission (cycle 5).
+  num? defaultAssistantCommissionPercentage;
   DateTime? createdAt;
   DateTime? updatedAt;
   String? id;
@@ -77,6 +81,8 @@ class Branch {
       workDays: json["workDays"] == null ? [] : List<String>.from(json["workDays"]!.map((x) => x)),
       defaultDoctorCommissionPercentage:
           json["defaultDoctorCommissionPercentage"],
+      defaultAssistantCommissionPercentage:
+          json["defaultAssistantCommissionPercentage"],
       createdAt: DateTime.tryParse(json["createdAt"] ?? ""),
       updatedAt: DateTime.tryParse(json["updatedAt"] ?? ""),
       id: json["id"],
@@ -95,5 +101,7 @@ class Branch {
         "workDays": workDays?.map((x) => x).toList(),
         "defaultDoctorCommissionPercentage":
             defaultDoctorCommissionPercentage,
+        "defaultAssistantCommissionPercentage":
+            defaultAssistantCommissionPercentage,
       };
 }

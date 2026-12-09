@@ -44,18 +44,22 @@ Future<void> generateAndPrintPrescription(
       ? examination.examination?.measurements[0]
       : null;
 
+  final rightFar = GlassesPrescription.pickRefraction(
+      rightMeasurement, action.refractionSource);
+  final leftFar = GlassesPrescription.pickRefraction(
+      leftMeasurement, action.refractionSource);
   final rightNearVisionRow = GlassesPrescription.buildNearVisionRow(
     nStyle: action.nStyle,
-    spherical: rightMeasurement?.refinedRefractionSpherical,
-    cylindrical: rightMeasurement?.refinedRefractionCylindrical,
-    axis: rightMeasurement?.refinedRefractionAxis,
+    spherical: rightFar.spherical,
+    cylindrical: rightFar.cylindrical,
+    axis: rightFar.axis,
     nearVisionAddition: rightMeasurement?.nearVisionAddition,
   );
   final leftNearVisionRow = GlassesPrescription.buildNearVisionRow(
     nStyle: action.nStyle,
-    spherical: leftMeasurement?.refinedRefractionSpherical,
-    cylindrical: leftMeasurement?.refinedRefractionCylindrical,
-    axis: leftMeasurement?.refinedRefractionAxis,
+    spherical: leftFar.spherical,
+    cylindrical: leftFar.cylindrical,
+    axis: leftFar.axis,
     nearVisionAddition: leftMeasurement?.nearVisionAddition,
   );
 
@@ -363,8 +367,7 @@ Future<void> generateAndPrintPrescription(
                                     height: 20,
                                     child: pw.Center(
                                       child: pw.Text(FormatHelper.formatPositiveValue(
-                                              examination.examination?.measurements[1]
-                                                  .refinedRefractionSpherical) ??
+                                              rightFar.spherical) ??
                                           '-'),
                                     ),
                                   ),
@@ -372,7 +375,7 @@ Future<void> generateAndPrintPrescription(
                                     height: 20,
                                     child: pw.Center(
                                       child: pw.Text(FormatHelper.formatPositiveValue(
-                                              examination.examination?.measurements[1].refinedRefractionCylindrical) ??
+                                              rightFar.cylindrical) ??
                                           '-'),
                                     ),
                                   ),
@@ -380,7 +383,7 @@ Future<void> generateAndPrintPrescription(
                                     height: 20,
                                     child: pw.Center(
                                       child: pw.Text(
-                                          examination.examination?.measurements[1].refinedRefractionAxis ?? '-'),
+                                          rightFar.axis?.toString() ?? '-'),
                                     ),
                                   ),
                                 ],
@@ -474,8 +477,7 @@ Future<void> generateAndPrintPrescription(
                                     height: 20,
                                     child: pw.Center(
                                       child: pw.Text(FormatHelper.formatPositiveValue(
-                                              examination.examination?.measurements[0]
-                                                  .refinedRefractionSpherical) ??
+                                              leftFar.spherical) ??
                                           '-'),
                                     ),
                                   ),
@@ -483,7 +485,7 @@ Future<void> generateAndPrintPrescription(
                                     height: 20,
                                     child: pw.Center(
                                       child: pw.Text(FormatHelper.formatPositiveValue(
-                                              examination.examination?.measurements[0].refinedRefractionCylindrical) ??
+                                              leftFar.cylindrical) ??
                                           '-'),
                                     ),
                                   ),
@@ -491,7 +493,7 @@ Future<void> generateAndPrintPrescription(
                                     height: 20,
                                     child: pw.Center(
                                       child: pw.Text(
-                                          examination.examination?.measurements[0].refinedRefractionAxis ?? '-'),
+                                          leftFar.axis?.toString() ?? '-'),
                                     ),
                                   ),
                                 ],

@@ -496,9 +496,20 @@ class _BookingCalendarMainState extends State<BookingCalendarMain> {
         _handleSlotTap(controller, index, slot);
       },
       child: Center(
-        child: Text(
-          widget.formatDateTime?.call(slot) ?? BookingUtil.formatDateTime(slot),
-          style: getTextStyle(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.formatDateTime?.call(slot) ?? BookingUtil.formatDateTime(slot),
+              style: getTextStyle(),
+            ),
+            // Free thanks to the two-rooms rule (cycle 5): another visit of the
+            // doctor overlaps, and one of the two has an assistant.
+            if (controller.isSlotShared(index))
+              Text('2nd room',
+                  style: (getTextStyle() ?? const TextStyle())
+                      .copyWith(fontSize: 9, fontWeight: FontWeight.w600)),
+          ],
         ),
       ),
     );

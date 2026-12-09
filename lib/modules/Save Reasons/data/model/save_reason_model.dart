@@ -59,6 +59,8 @@ class SaveReason {
     this.id,
     this.error,
     this.allowCycloplegicRefraction = false,
+    this.requiresEye = false,
+    this.doublePriceForBothEyes = false,
   });
 
   String? name;
@@ -68,6 +70,12 @@ class SaveReason {
   /// Parking a visit for this reason unlocks the Cycloplegic Refraction group when
   /// the doctor resumes it.
   bool allowCycloplegicRefraction;
+
+  /// The doctor must say which eye the reason applies to (cycle 6).
+  bool requiresEye;
+
+  /// Price is per eye: both eyes costs double.
+  bool doublePriceForBothEyes;
   DateTime? createdAt;
   DateTime? updatedAt;
   String? id;
@@ -78,6 +86,8 @@ class SaveReason {
       name: json["name"],
       price: json["price"],
       allowCycloplegicRefraction: json["allowCycloplegicRefraction"] == true,
+      requiresEye: json["requiresEye"] == true,
+      doublePriceForBothEyes: json["doublePriceForBothEyes"] == true,
       clinic: json["clinic"] == null ? null : Clinic.fromJson(json["clinic"]),
       createdAt: DateTime.tryParse(json["createdAt"] ?? ""),
       updatedAt: DateTime.tryParse(json["updatedAt"] ?? ""),
@@ -90,6 +100,8 @@ class SaveReason {
         "name": name,
         "price": price ?? 0,
         "allowCycloplegicRefraction": allowCycloplegicRefraction,
+        "requiresEye": requiresEye,
+        "doublePriceForBothEyes": requiresEye && doublePriceForBothEyes,
         "clinic": clinic?.id,
       };
 
@@ -102,12 +114,17 @@ class SaveReason {
     String? id,
     String? error,
     bool? allowCycloplegicRefraction,
+    bool? requiresEye,
+    bool? doublePriceForBothEyes,
   }) {
     return SaveReason(
       name: name ?? this.name,
       price: price ?? this.price,
       allowCycloplegicRefraction:
           allowCycloplegicRefraction ?? this.allowCycloplegicRefraction,
+      requiresEye: requiresEye ?? this.requiresEye,
+      doublePriceForBothEyes:
+          doublePriceForBothEyes ?? this.doublePriceForBothEyes,
       clinic: clinic ?? this.clinic,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

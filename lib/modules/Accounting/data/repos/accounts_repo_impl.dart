@@ -245,9 +245,11 @@ class AccountsRepoImpl implements AccountsRepo {
     String? startDate,
     String? endDate,
     String? search,
+    String? branch,
   }) async {
     try {
       Map<String, dynamic> query = {
+        if (branch != null) "branch": branch,
         if (page != null) "page": page,
         if (limit != null) "limit": limit,
         if (clinic != null) "clinic": clinic,

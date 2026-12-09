@@ -20,6 +20,7 @@ class GetTransactionsState {
   final String? source;
   final String? startDate;
   final String? endDate;
+  final String? branch;
   final int limit;
 
   GetTransactionsState({
@@ -38,6 +39,7 @@ class GetTransactionsState {
     this.source,
     this.startDate,
     this.endDate,
+    this.branch,
     this.limit = 20,
   });
 
@@ -62,6 +64,7 @@ class GetTransactionsState {
     String? source,
     String? startDate,
     String? endDate,
+    Object? branch = _keep,
     int? limit,
   }) {
     return GetTransactionsState(
@@ -80,7 +83,11 @@ class GetTransactionsState {
       source: source ?? this.source,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
+      // Passed explicitly (null included) to change it; omitted to keep it.
+      branch: identical(branch, _keep) ? this.branch : branch as String?,
       limit: limit ?? this.limit,
     );
   }
 }
+
+const Object _keep = Object();

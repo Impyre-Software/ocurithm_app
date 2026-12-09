@@ -3,6 +3,28 @@ import '../../../Branch/data/model/data.dart';
 import '../../../Patient/data/model/patient_examination.dart';
 import '../model/doctor_model.dart';
 
+/// Saving a branch schedule: done, future appointments outside it to confirm,
+/// or an error.
+class ScheduleSaveResult {
+  ScheduleSaveResult.ok()
+      : ok = true,
+        outsideCount = null,
+        outside = const [],
+        error = null;
+  ScheduleSaveResult.confirm(this.outsideCount, this.outside)
+      : ok = false,
+        error = null;
+  ScheduleSaveResult.error(this.error)
+      : ok = false,
+        outsideCount = null,
+        outside = const [];
+
+  final bool ok;
+  final int? outsideCount;
+  final List<({DateTime datetime, String? patient})> outside;
+  final String? error;
+}
+
 abstract class DoctorRepo {
   Future<Doctor> createDoctor({required Doctor doctor});
 
@@ -36,6 +58,14 @@ abstract class DoctorRepo {
       required List availableDays});
   Future<Doctor> deleteBranch(
       {required String doctorId, required String branchId});
+
+  /// Replaces the doctor's weekly schedule at one branch (cycle 5 item 6).
+  Future<ScheduleSaveResult> setBranchSchedule({
+    required String doctorId,
+    required String branchId,
+    required List<Map<String, String>> shifts,
+    bool confirm = false,
+  });
 
   Future<Examinations> getDoctorExaminations({
     required String doctorId,

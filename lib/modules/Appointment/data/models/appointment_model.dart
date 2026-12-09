@@ -6,6 +6,7 @@ import '../../../Doctor/data/model/doctor_model.dart';
 import '../../../Examination Type/data/model/examination_type_model.dart';
 import '../../../Patient/data/model/patients_model.dart';
 import '../../../Payment Methods/data/model/payment_method_model.dart';
+import '../../../Billing/data/models/billing_models.dart';
 
 class AppointmentModel {
   AppointmentModel({
@@ -60,6 +61,9 @@ class Appointment {
     this.arrivedAt,
     this.saveReason,
     this.cancellationReason,
+    this.billing,
+    this.source,
+    this.assistantDoctor,
   });
 
   Clinic? clinic;
@@ -91,6 +95,15 @@ class Appointment {
   /// Set when the appointment was cancelled.
   AppointmentCancellationReason? cancellationReason;
 
+  /// The bill's payment summary; null for appointments booked before bills.
+  BillingSummary? billing;
+
+  /// The appointment source it was booked through (cycle 4 item 11), or null.
+  BillSource? source;
+
+  /// A second doctor on the visit (cycle 5), or null. Prints stay with [doctor].
+  AssistantRef? assistantDoctor;
+
   factory Appointment.fromJson(Map<String, dynamic> json) {
     try {
       return Appointment(
@@ -99,6 +112,7 @@ class Appointment {
             json["patient"] == null ? null : Patient.fromJson(json["patient"]),
         branch: json["branch"] == null ? null : Branch.fromJson(json["branch"]),
         doctor: json["doctor"] == null ? null : Doctor.fromJson(json["doctor"]),
+        assistantDoctor: AssistantRef.fromJson(json["assistantDoctor"]),
         examinationType: json["examinationType"] == null
             ? null
             : ExaminationType.fromJson(json["examinationType"]),
@@ -131,6 +145,10 @@ class Appointment {
             ? AppointmentCancellationReason.fromJson(
                 Map<String, dynamic>.from(json["cancellationReason"]))
             : null,
+        billing: json["billing"] is Map
+            ? BillingSummary.fromJson(Map<String, dynamic>.from(json["billing"]))
+            : null,
+        source: BillSource.fromJson(json["source"]),
       );
     } catch (e) {
       log(e.toString());
@@ -157,6 +175,11 @@ class Appointment {
         "arrivedAt": arrivedAt?.toUtc().toIso8601String(),
         "saveReason": saveReason?.toJson(),
         "cancellationReason": cancellationReason?.toJson(),
+        "billing": billing?.toJson(),
+        "source": source == null
+            ? null
+            : {"id": source!.id, "name": source!.name, "collectedBy": source!.collectedBy},
+        "assistantDoctor": assistantDoctor?.toJson(),
       };
 
   Appointment copyWith({
@@ -179,6 +202,9 @@ class Appointment {
     DateTime? arrivedAt,
     AppointmentSaveReason? saveReason,
     AppointmentCancellationReason? cancellationReason,
+    BillingSummary? billing,
+    BillSource? source,
+    AssistantRef? assistantDoctor,
   }) {
     return Appointment(
       clinic: clinic ?? this.clinic,
@@ -200,6 +226,9 @@ class Appointment {
       arrivedAt: arrivedAt ?? this.arrivedAt,
       saveReason: saveReason ?? this.saveReason,
       cancellationReason: cancellationReason ?? this.cancellationReason,
+      billing: billing ?? this.billing,
+      source: source ?? this.source,
+      assistantDoctor: assistantDoctor ?? this.assistantDoctor,
     );
   }
 
@@ -478,4 +507,30 @@ class DoctorClinic {
         "updatedAt": updatedAt?.toIso8601String(),
         "id": id,
       };
+}
+
+/// The appointment's assistant doctor (cycle 5): id, name and the linked user.
+class AssistantRef {
+  AssistantRef({required this.id, this.name, this.user});
+
+  final String id;
+  final String? name;
+  final String? user;
+
+  static AssistantRef? fromJson(dynamic json) {
+    if (json is Map) {
+      final id = (json["id"] ?? json["_id"])?.toString();
+      if (id == null) return null;
+      final user = json["user"];
+      return AssistantRef(
+        id: id,
+        name: json["name"]?.toString(),
+        user: user is Map ? (user["id"] ?? user["_id"])?.toString() : user?.toString(),
+      );
+    }
+    if (json is String && json.isNotEmpty) return AssistantRef(id: json);
+    return null;
+  }
+
+  Map<String, dynamic> toJson() => {"id": id, "name": name, "user": user};
 }

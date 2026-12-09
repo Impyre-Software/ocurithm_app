@@ -8,6 +8,51 @@ class GlassesPrescription {
   static const int ipdMin = 1;
   static const int ipdMax = 180;
 
+  static const String sourceAutorefraction = 'autorefraction';
+  static const String sourceRefined = 'refined';
+  static const String sourceCycloplegic = 'cycloplegic';
+
+  static const Map<String, String> sourceLabels = {
+    sourceAutorefraction: 'Autorefraction',
+    sourceRefined: 'Refined refraction',
+    sourceCycloplegic: 'Cycloplegic refraction',
+  };
+
+  /// Unset reads as refined, which is what prescriptions printed before the choice.
+  static String resolveSource(String? source) =>
+      source == sourceAutorefraction || source == sourceCycloplegic
+          ? source!
+          : sourceRefined;
+
+  /// The sph / cyl / axis of the chosen refraction for one eye measurement
+  /// (any object with the measurement fields, e.g. `EyeMeasurement`).
+  static ({dynamic spherical, dynamic cylindrical, dynamic axis}) pickRefraction(
+      dynamic measurement, String? source) {
+    if (measurement == null) {
+      return (spherical: null, cylindrical: null, axis: null);
+    }
+    switch (resolveSource(source)) {
+      case sourceAutorefraction:
+        return (
+          spherical: measurement.autorefSpherical,
+          cylindrical: measurement.autorefCylindrical,
+          axis: measurement.autorefAxis,
+        );
+      case sourceCycloplegic:
+        return (
+          spherical: measurement.cycloplegicSpherical,
+          cylindrical: measurement.cycloplegicCylindrical,
+          axis: measurement.cycloplegicAxis,
+        );
+      default:
+        return (
+          spherical: measurement.refinedRefractionSpherical,
+          cylindrical: measurement.refinedRefractionCylindrical,
+          axis: measurement.refinedRefractionAxis,
+        );
+    }
+  }
+
   static const String nStyleManual = 'manual';
   static const String nStyleAuto = 'auto';
 

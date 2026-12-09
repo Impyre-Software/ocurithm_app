@@ -48,6 +48,9 @@ class MakeAppointmentState {
   final DateTime? selectedTime;
    PaymentMethod? selectedPaymentMethod;
    ExaminationType? selectedExaminationType;
+  /// The optional assistant doctor (cycle 5): id and name, or null.
+  final String? selectedAssistantId;
+  final String? selectedAssistantName;
   
   final Map<String, bool> validationState;
   final bool areAllFieldsFilled;
@@ -79,6 +82,8 @@ class MakeAppointmentState {
     this.selectedTime,
     this.selectedPaymentMethod,
     this.selectedExaminationType,
+    this.selectedAssistantId,
+    this.selectedAssistantName,
     this.validationState = const {
       'doctor': true,
       'patient': true,
@@ -117,6 +122,8 @@ class MakeAppointmentState {
     DateTime? selectedTime,
     PaymentMethod? selectedPaymentMethod,
     ExaminationType? selectedExaminationType,
+    String? selectedAssistantId,
+    String? selectedAssistantName,
     Map<String, bool>? validationState,
     bool? areAllFieldsFilled,
     // Special flag to allow setting selected fields to null
@@ -127,6 +134,7 @@ class MakeAppointmentState {
     bool clearSelectedTime = false,
     bool clearSelectedPaymentMethod = false,
     bool clearSelectedExaminationType = false,
+    bool clearSelectedAssistant = false,
   }) {
     return MakeAppointmentState(
       status: status ?? this.status,
@@ -155,6 +163,8 @@ class MakeAppointmentState {
       selectedTime: clearSelectedTime ? null : (selectedTime ?? this.selectedTime),
       selectedPaymentMethod: clearSelectedPaymentMethod ? null : (selectedPaymentMethod ?? this.selectedPaymentMethod),
       selectedExaminationType: clearSelectedExaminationType ? null : (selectedExaminationType ?? this.selectedExaminationType),
+      selectedAssistantId: clearSelectedAssistant ? null : (selectedAssistantId ?? this.selectedAssistantId),
+      selectedAssistantName: clearSelectedAssistant ? null : (selectedAssistantName ?? this.selectedAssistantName),
       validationState: validationState ?? this.validationState,
       areAllFieldsFilled: areAllFieldsFilled ?? this.areAllFieldsFilled,
     );

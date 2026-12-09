@@ -38,7 +38,14 @@ class User {
     required this.clinic,
     required this.capabilities,
     this.image,
+    this.branchId,
+    this.branchName,
   });
+
+  /// The user's own branch (null for clinic-wide users). Branch users without
+  /// `viewAllBranchesAccounting` only see that branch's accounting (cycle 4).
+  final String? branchId;
+  final String? branchName;
 
   final String? id;
   final String? name;
@@ -77,6 +84,10 @@ class User {
       clinic: json["clinic"] == null ? null : Clinic.fromJson(json["clinic"]),
       capabilities: parsedCapabilities,
       image: json["image"],
+      branchId: json["branch"] is Map
+          ? (json["branch"]["id"] ?? json["branch"]["_id"])?.toString()
+          : json["branch"]?.toString(),
+      branchName: json["branch"] is Map ? json["branch"]["name"]?.toString() : null,
     );
   }
 
@@ -88,6 +99,7 @@ class User {
     "clinic": clinic?.toJson(),
     "capabilities": capabilities.map((x) => x).toList(),
     "image": image,
+    "branch": branchId == null ? null : {"id": branchId, "name": branchName},
   };
 }
 

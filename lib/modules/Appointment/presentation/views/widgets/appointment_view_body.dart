@@ -31,7 +31,13 @@ import '../../../data/models/appointment_model.dart';
 import '../../../data/repos/appointment_repo.dart';
 import '../../manager/Appointment cubit/appointment_cubit.dart';
 import 'appointment_note.dart';
+import 'assistant_sheet.dart';
 import 'cancel_appointment_sheet.dart';
+import '../../../../Billing/data/models/billing_models.dart';
+import '../../../../Billing/data/repos/billing_repo.dart';
+import '../../../../Billing/presentation/views/bill_page.dart';
+import '../../../../Billing/presentation/widgets/bill_discount_sheet.dart';
+import '../../../../Billing/presentation/widgets/billing_widgets.dart';
 import 'delay_appointment.dart';
 import 'filter_appointment.dart';
 
@@ -242,6 +248,62 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
   // view re-fetches by id rather than only ever showing that stale snapshot.
   final Map<String, Appointment> _freshAppointments = {};
   String? _fetchingId;
+
+  /// Bills with a collect in flight: their *Collect* is disabled (cycle 4 item 2).
+  final Set<String> _collecting = {};
+
+  /// Writes a money action's returned bill into the card at once, then refreshes
+  /// the list quietly in the background.
+  void _applyBill(Appointment appointment, AppointmentCubit cubit, Bill bill) {
+    final id = appointment.id.toString();
+    final fresh = _freshAppointments[id];
+    if (fresh != null) {
+      setState(() => _freshAppointments[id] = fresh.copyWith(billing: bill.summary));
+    }
+    cubit.add(LocalUpdateAppointmentBillingEvent(id: id, billing: bill.summary));
+    cubit.add(GetAppointmentsEvent(silent: true));
+  }
+
+  Future<void> _collect(
+      Appointment appointment, AppointmentCubit cubit, BillingSummary billing) async {
+    if (_collecting.contains(billing.id)) return;
+    // One id per opening: a double tap or a network retry records one payment.
+    final requestId = newRequestId();
+    final input = await showMoneySheet(
+      context,
+      title: 'Collect payment',
+      subtitle: 'Bill ${billing.billNumber ?? ''}. ${formatMoney(billing.amountDue)} is due.',
+      confirmLabel: 'Collect',
+      defaultAmount: billing.amountDue,
+      maxAmount: billing.amountDue,
+      clinicId: appointment.clinic?.id,
+      defaultMethod: appointment.paymentMethod?.id,
+    );
+    if (input == null || !mounted || _collecting.contains(billing.id)) return;
+    setState(() => _collecting.add(billing.id));
+    try {
+      final bill = await BillingRepo().collect(billing.id,
+          amount: input.amount,
+          paymentMethod: input.paymentMethod,
+          note: input.note,
+          requestId: requestId);
+      if (!mounted) return;
+      SnackbarService.showSuccess(context, message: 'Payment collected');
+      _applyBill(appointment, cubit, bill);
+    } catch (e) {
+      if (!mounted) return;
+      SnackbarService.showError(context, message: e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _collecting.remove(billing.id));
+    }
+  }
+
+  Future<void> _discount(
+      Appointment appointment, AppointmentCubit cubit, BillingSummary billing) async {
+    final bill = await showBillDiscountSheet(context, billId: billing.id);
+    if (bill == null || !mounted) return;
+    _applyBill(appointment, cubit, bill);
+  }
 
   void toggleExpansion() {
     setState(() {
@@ -726,6 +788,7 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
                   AppointmentNoteChip(appointment: appointment),
               ],
             ),
+            ..._buildBillingRow(appointment, cubit),
             if (appointment.createdBy != null) ...[
               const SizedBox(height: 8),
               _buildInfoRow(
@@ -770,6 +833,11 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
                   ),
                 ),
               ],
+            ),
+            // Assistant doctor (cycle 5 item 1).
+            AppointmentAssistantRow(
+              appointment: appointment,
+              onChanged: () => cubit.add(GetAppointmentsEvent()),
             ),
             const SizedBox(height: 16),
             if (appointment.status != 'Completed' &&
@@ -819,6 +887,80 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
                     context, 12, arrival.punctualityColor, FontWeight.w600),
               ),
             ),
+        ],
+      ),
+    ];
+  }
+
+  /// Who may open a visit's bill (cycle 4 item 3: `viewBills` / `manageBillings`).
+  bool get _canViewBill => canViewBills();
+
+  bool get _canHandleMoney =>
+      CapabilityServices.hasCapability(CapabilityKeys.editAppointmentsReceptionist) ||
+      CapabilityServices.hasCapability(CapabilityKeys.manageBillings);
+
+  Future<void> _openBill(Appointment appointment, AppointmentCubit cubit) async {
+    final changed = await Get.to<bool>(() => BillPage(
+          appointmentId: appointment.id.toString(),
+          billId: appointment.billing?.id,
+        ));
+    if (changed == true) cubit.add(GetAppointmentsEvent(silent: true));
+  }
+
+  /// Payment badge, and View bill / Collect / Refund, under the status.
+  List<Widget> _buildBillingRow(Appointment appointment, AppointmentCubit cubit) {
+    final billing = appointment.billing;
+    if (billing == null || !_canViewBill) return const [];
+    final lifecycle = AppointmentLifecycleStatus.fromString(appointment.status);
+    final preArrival = lifecycle.canArrive;
+
+    return [
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          PaymentBadge(billing: billing),
+          if (appointment.source != null)
+            Chip(
+              visualDensity: VisualDensity.compact,
+              avatar: const Icon(Icons.handshake_outlined, size: 16),
+              label: Text(
+                  '${appointment.source!.name}${appointment.source!.sourceCollects ? ' · source pays' : ''}'),
+            ),
+          if (_canHandleMoney && billing.amountDue > 0 && !preArrival)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+              onPressed: _collecting.contains(billing.id)
+                  ? null
+                  : () => _collect(appointment, cubit, billing),
+              icon: _collecting.contains(billing.id)
+                  ? const SizedBox(
+                      width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.payments_outlined, size: 16),
+              label: Text('Collect ${formatMoney(billing.amountDue)}'),
+            ),
+          if (canApplyDiscounts() && billing.isOpen)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+              onPressed: () => _discount(appointment, cubit, billing),
+              icon: const Icon(Icons.percent, size: 16),
+              label: const Text('Discount'),
+            ),
+          if (_canHandleMoney && billing.overpaid > 0)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+              onPressed: () => _openBill(appointment, cubit),
+              icon: const Icon(Icons.undo, size: 16),
+              label: Text('Refund ${formatMoney(billing.overpaid)}'),
+            ),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+            onPressed: () => _openBill(appointment, cubit),
+            icon: const Icon(Icons.receipt_long_outlined, size: 16),
+            label: const Text('View bill'),
+          ),
         ],
       ),
     ];
@@ -1163,15 +1305,46 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
         color = Colorz.primaryColor;
     }
 
-    // Cancelling asks why (the API requires a reason) instead of a yes/no.
+    // Cancelling asks why (the API requires a reason) and, when the patient
+    // paid, what happens to the money.
     if (action == 'cancel') {
-      showCancellationReasonSheet(context, appointment).then((reason) {
-        if (reason == null || !context.mounted) return;
+      showCancellationReasonSheet(context, appointment).then((decision) {
+        if (decision == null || !context.mounted) return;
         cubit.add(EditAppointmentEvent(
           context: context,
           id: appointment.id.toString(),
           action: action,
-          cancellationReason: reason,
+          cancellationReason: decision.reason,
+          refund: decision.refund,
+        ));
+      });
+      return;
+    }
+
+    // Check-in with money due: the full remaining balance is collected first
+    // (the API refuses a check-in that leaves anything unpaid).
+    final due = appointment.billing?.amountDue ?? 0;
+    if (action == 'arrive' && due > 0) {
+      // One id per opening: a retried check-in records the payment once.
+      final requestId = newRequestId();
+      showMoneySheet(
+        context,
+        title: 'Collect before check-in',
+        subtitle:
+            '${appointment.patient?.name ?? 'The patient'} still owes ${formatMoney(due)} on bill ${appointment.billing?.billNumber ?? ''}.',
+        confirmLabel: 'Collected — check in',
+        defaultAmount: due,
+        maxAmount: due,
+        lockAmount: true,
+        clinicId: appointment.clinic?.id,
+        defaultMethod: appointment.paymentMethod?.id,
+      ).then((input) {
+        if (input == null || !context.mounted) return;
+        cubit.add(EditAppointmentEvent(
+          context: context,
+          id: appointment.id.toString(),
+          action: action,
+          payment: {...input.toJson(), 'requestId': requestId},
         ));
       });
       return;

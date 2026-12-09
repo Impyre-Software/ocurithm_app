@@ -152,7 +152,9 @@ class _ExaminationTypeCardState extends State<ExaminationTypeCard> {
                                           : Colors.grey,
                                     ),
                                     Text(
-                                      '${widget.examinationType?.price ?? "N/A"}',
+                                      widget.examinationType?.price == 0
+                                          ? 'Free'
+                                          : '${widget.examinationType?.price ?? "N/A"}${(widget.examinationType?.branchPrices?.isNotEmpty ?? false) ? ' · ${widget.examinationType!.branchPrices!.length} branch prices' : ''}',
                                       style: appStyle(
                                         context,
                                         16,

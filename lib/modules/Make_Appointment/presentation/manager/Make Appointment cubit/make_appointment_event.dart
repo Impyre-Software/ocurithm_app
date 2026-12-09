@@ -102,6 +102,14 @@ class SelectDoctorEvent extends MakeAppointmentEvent {
   SelectDoctorEvent(this.doctor);
 }
 
+/// The optional assistant doctor (cycle 5); null id removes it.
+class SelectAssistantEvent extends MakeAppointmentEvent {
+  final String? id;
+  final String? name;
+
+  SelectAssistantEvent(this.id, this.name);
+}
+
 class SelectClinicEvent extends MakeAppointmentEvent {
   final Clinic? clinic;
 

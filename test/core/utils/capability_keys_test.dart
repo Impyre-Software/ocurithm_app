@@ -9,7 +9,8 @@ void main() {
   group('CapabilityKeys', () {
     test('mirrors the backend list exactly', () {
       // apps/api/src/common/constants/capabilities.ts
-      expect(CapabilityKeys.all.length, 55);
+      // 68 after cycle 4 (viewBills, accounting II, viewAuditLogs).
+      expect(CapabilityKeys.all.length, 68);
     });
 
     test('rejects the historical typos that caused the drawer bug', () {

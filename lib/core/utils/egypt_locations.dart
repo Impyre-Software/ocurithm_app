@@ -104,7 +104,8 @@ class EgyptLocations {
     'Borg El Arab': ['Borg El Arab', 'New Borg El Arab', 'Bahig'],
   };
 
-  /// The single address saved on the patient: "details, area, governorate",
+  /// The single address saved on the patient: "area, governorate" (cycle 5;
+  /// [details] stays for older callers) — "details, area, governorate",
   /// skipping empty parts. Empty when neither an area nor details were given —
   /// a governorate alone is not an address.
   static String compose({

@@ -292,7 +292,11 @@ class ExaminationFormCubit extends Cubit<ExaminationFormState> {
   /// Chosen in the save-reason sheet just before a draft save. Consumed by
   /// [examinationData] and cleared by the caller after the save goes through, so a
   /// later submit never carries a stale reason.
-  String? saveReasonId;
+  /// Every reason picked for a draft save (cycle 4: several can apply).
+  List<String> saveReasonIds = const [];
+
+  /// Eye chosen for each reason that asks for one (reason id → right/left/both).
+  Map<String, String> saveReasonEyes = const {};
 
   @override
   Future<void> close() {
@@ -387,8 +391,10 @@ class ExaminationFormCubit extends Cubit<ExaminationFormState> {
         "type": appointmentData?.examinationType?.id,
         "action": action,
         // Only meaningful on a draft save; the backend ignores it otherwise.
-        if (action == 'save' && saveReasonId != null)
-          "saveReason": saveReasonId,
+        if (action == 'save' && saveReasonIds.isNotEmpty)
+          "saveReasons": saveReasonIds,
+        if (action == 'save' && saveReasonEyes.isNotEmpty)
+          "saveReasonEyes": saveReasonEyes,
       },
       "examinationHistory": examinationHistory,
       "examinationComplain": examinationComplain,

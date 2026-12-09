@@ -1,3 +1,12 @@
+import '../../../modules/Billing/presentation/views/bills_view.dart';
+import '../../../modules/Billing/presentation/views/coupons_view.dart';
+import '../../../modules/Finance/presentation/appointment_sources_view.dart';
+import '../../../modules/Finance/presentation/branch_money_views.dart';
+import '../../../modules/Finance/presentation/accounting_report_view.dart';
+import '../../../modules/Finance/presentation/employees_view.dart';
+import '../../../modules/Finance/presentation/expense_categories_view.dart';
+import '../../../modules/Finance/presentation/expenses_view.dart';
+import '../../../modules/Finance/presentation/source_settlements_view.dart';
 import 'dart:async';
 import 'dart:developer';
 
@@ -172,6 +181,13 @@ class MainCubit extends Cubit<MainState> {
           icon: "assets/icons/receptionist.svg",
           anyOf: [CapabilityKeys.manageReceptionists],
         ),
+        _DrawerEntry(
+          title: "Employees",
+          page: EmployeesView(),
+          icon: "assets/icons/receptionist.svg",
+          anyOf: [CapabilityKeys.showEmployees, CapabilityKeys.manageEmployees],
+          keywords: ["staff", "nurse", "pay", "hourly", "people"],
+        ),
       ],
       "Configuration": [
         _DrawerEntry(
@@ -191,6 +207,34 @@ class MainCubit extends Cubit<MainState> {
           page: SaveReasonView(),
           icon: "assets/icons/payment.svg",
           anyOf: [CapabilityKeys.manageSaveReasons],
+        ),
+        _DrawerEntry(
+          title: "Coupons",
+          page: CouponsView(),
+          icon: "assets/icons/payment.svg",
+          anyOf: [CapabilityKeys.manageCoupons],
+          keywords: ["discount", "promo", "code"],
+        ),
+        _DrawerEntry(
+          title: "Expense Categories",
+          page: ExpenseCategoriesView(),
+          icon: "assets/icons/category.svg",
+          anyOf: [
+            CapabilityKeys.showExpenses,
+            CapabilityKeys.manageExpenses,
+            CapabilityKeys.approveExpenses
+          ],
+          keywords: ["money", "rent", "salaries", "costs"],
+        ),
+        _DrawerEntry(
+          title: "Appointment Sources",
+          page: AppointmentSourcesView(),
+          icon: "assets/icons/branch.svg",
+          anyOf: [
+            CapabilityKeys.showAppointmentSources,
+            CapabilityKeys.manageAppointmentSources
+          ],
+          keywords: ["insurance", "partner", "agent", "referral"],
         ),
         _DrawerEntry(
           title: "Medicines",
@@ -248,12 +292,75 @@ class MainCubit extends Cubit<MainState> {
           page: AccountsView(),
           icon: "assets/icons/payment.svg",
           anyOf: [CapabilityKeys.showAccounts],
+          keywords: ["money", "balance", "cash", "ledger"],
         ),
         _DrawerEntry(
           title: "Transactions",
           page: TransactionsView(),
           icon: "assets/icons/po.svg",
           anyOf: [CapabilityKeys.showTransactions],
+          keywords: ["money", "ledger", "entries", "payments"],
+        ),
+        _DrawerEntry(
+          title: "Bills",
+          page: BillsView(),
+          icon: "assets/icons/po.svg",
+          anyOf: [CapabilityKeys.showBillings],
+          keywords: ["money", "invoice", "payments", "collect", "refund"],
+        ),
+        _DrawerEntry(
+          title: "Expenses",
+          page: ExpensesView(),
+          icon: "assets/icons/payment.svg",
+          anyOf: [
+            CapabilityKeys.showExpenses,
+            CapabilityKeys.manageExpenses,
+            CapabilityKeys.approveExpenses
+          ],
+          keywords: ["money", "costs", "receipt", "approve", "spend"],
+        ),
+        _DrawerEntry(
+          title: "Source Settlements",
+          page: SourceSettlementsView(),
+          icon: "assets/icons/payment.svg",
+          anyOf: [
+            CapabilityKeys.showAppointmentSources,
+            CapabilityKeys.manageAppointmentSources
+          ],
+          keywords: ["money", "insurance", "partner", "settle"],
+        ),
+        _DrawerEntry(
+          title: "Cash by Branch",
+          page: BranchCashView(),
+          icon: "assets/icons/branch.svg",
+          anyOf: [
+            CapabilityKeys.showAccounts,
+            CapabilityKeys.manageAccounts,
+            CapabilityKeys.showTransactions
+          ],
+          keywords: ["money", "cash", "drawer", "report"],
+        ),
+        _DrawerEntry(
+          title: "Accounting Report",
+          page: AccountingReportView(),
+          icon: "assets/icons/branch.svg",
+          anyOf: [
+            CapabilityKeys.showAccounts,
+            CapabilityKeys.manageAccounts,
+            CapabilityKeys.viewBills
+          ],
+          keywords: ["money", "report", "visits", "export", "csv", "bills"],
+        ),
+        _DrawerEntry(
+          title: "Branch Summary",
+          page: BranchSummaryView(),
+          icon: "assets/icons/branch.svg",
+          anyOf: [
+            CapabilityKeys.showAccounts,
+            CapabilityKeys.manageAccounts,
+            CapabilityKeys.showTransactions
+          ],
+          keywords: ["money", "report", "profit", "earnings", "net"],
         ),
       ],
     };
@@ -286,6 +393,8 @@ class MainCubit extends Cubit<MainState> {
             title: entry.title,
             index: pageIndex,
             capability: entry.anyOf.isEmpty ? '' : entry.anyOf.first,
+            group: groupName == "dashboard" ? null : groupName,
+            keywords: entry.keywords,
           );
 
           groupItems.add(item);
@@ -398,11 +507,15 @@ class _DrawerEntry {
   /// entries the web sidebar leaves without a `requiredCapability`.
   final List<String> anyOf;
 
+  /// Extra words the drawer search matches ("money" finds the accounting pages).
+  final List<String> keywords;
+
   const _DrawerEntry({
     required this.title,
     required this.page,
     required this.icon,
     this.anyOf = const [],
+    this.keywords = const [],
   });
 }
 
@@ -411,13 +524,26 @@ class DrawerItem {
   final String title;
   final int index;
   final String capability;
+  final String? group;
+  final List<String> keywords;
 
   DrawerItem({
     required this.icon,
     required this.title,
     required this.index,
     required this.capability,
+    this.group,
+    this.keywords = const [],
   });
+
+  /// Drawer search (cycle 4 item 4): name, section or a keyword.
+  bool matches(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return title.toLowerCase().contains(q) ||
+        (group?.toLowerCase().contains(q) ?? false) ||
+        keywords.any((word) => word.toLowerCase().contains(q));
+  }
 }
 
 class DrawerGroup {

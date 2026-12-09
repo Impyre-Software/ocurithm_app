@@ -29,6 +29,9 @@ class DoctorRepoImpl implements DoctorRepo {
         if (doctor.appointmentCommissionPercentage != null)
           "appointmentCommissionPercentage":
               doctor.appointmentCommissionPercentage,
+        if (doctor.assistantCommissionPercentage != null)
+          "assistantCommissionPercentage":
+              doctor.assistantCommissionPercentage,
       };
 
       final response = await _apiHandler.post<Doctor>(
@@ -126,6 +129,9 @@ class DoctorRepoImpl implements DoctorRepo {
         if (doctor.appointmentCommissionPercentage != null)
           "appointmentCommissionPercentage":
               doctor.appointmentCommissionPercentage,
+        if (doctor.assistantCommissionPercentage != null)
+          "assistantCommissionPercentage":
+              doctor.assistantCommissionPercentage,
       };
 
       final response = await _apiHandler.put<Doctor>(
@@ -259,6 +265,40 @@ class DoctorRepoImpl implements DoctorRepo {
     } catch (e) {
       rethrow;
     }
+  }
+
+  @override
+  Future<ScheduleSaveResult> setBranchSchedule({
+    required String doctorId,
+    required String branchId,
+    required List<Map<String, String>> shifts,
+    bool confirm = false,
+  }) async {
+    final response = await _apiHandler.put<dynamic>(
+      '${ApiConstants.doctors}/$doctorId/branches/$branchId/schedule',
+      data: {'shifts': shifts, if (confirm) 'confirm': true},
+      cancelKey: 'setBranchSchedule',
+      fromJson: (json) => json,
+    );
+    if (response.success) return ScheduleSaveResult.ok();
+    final raw = response.rawData;
+    if (response.statusCode == 409 && raw is Map && raw['details'] is Map) {
+      final details = raw['details'] as Map;
+      if (details['code'] == 'confirmRequired') {
+        final list = details['appointments'] is List
+            ? (details['appointments'] as List)
+                .whereType<Map>()
+                .map((a) => (
+                      datetime: DateTime.parse(a['datetime'].toString()).toLocal(),
+                      patient: a['patient']?.toString(),
+                    ))
+                .toList()
+            : <({DateTime datetime, String? patient})>[];
+        return ScheduleSaveResult.confirm(
+            (details['count'] as num?)?.toInt() ?? list.length, list);
+      }
+    }
+    return ScheduleSaveResult.error(response.message ?? 'Failed to save the schedule');
   }
 
   @override

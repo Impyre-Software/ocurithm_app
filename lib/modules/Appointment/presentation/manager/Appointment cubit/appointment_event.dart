@@ -41,6 +41,14 @@ class EditAppointmentEvent extends AppointmentEvent {
   /// Required by the API when [action] is `cancel`.
   final model.AppointmentCancellationReason? cancellationReason;
 
+  /// `arrive` with a balance due: the full remaining balance
+  /// (`{amount, paymentMethod}`).
+  final Map<String, dynamic>? payment;
+
+  /// `cancel` of a paid appointment: what happens to the money
+  /// (`{mode: full|keep|partial, amount?, paymentMethod?}`); default full refund.
+  final Map<String, dynamic>? refund;
+
   EditAppointmentEvent({
     required this.id,
     required this.action,
@@ -48,6 +56,8 @@ class EditAppointmentEvent extends AppointmentEvent {
     this.date,
     this.doctor,
     this.cancellationReason,
+    this.payment,
+    this.refund,
   });
 }
 
@@ -78,4 +88,13 @@ class LocalUpdateAppointmentStatusEvent extends AppointmentEvent {
   final String status;
 
   LocalUpdateAppointmentStatusEvent({required this.id, required this.status});
+}
+
+/// Writes a money action's returned bill into the card at once (cycle 4 item 2),
+/// so the badge and *Collect* change without waiting for the background refetch.
+class LocalUpdateAppointmentBillingEvent extends AppointmentEvent {
+  final String id;
+  final BillingSummary billing;
+
+  LocalUpdateAppointmentBillingEvent({required this.id, required this.billing});
 }

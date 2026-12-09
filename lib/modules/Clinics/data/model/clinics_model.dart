@@ -36,6 +36,8 @@ class Clinic {
     this.description,
     this.isActive,
     this.defaultDoctorCommissionPercentage,
+    this.defaultAssistantCommissionPercentage,
+    this.timezone,
     this.createdAt,
     this.updatedAt,
     this.id,
@@ -49,6 +51,12 @@ class Clinic {
   /// Clinic-wide fallback for the doctor appointment commission split — the
   /// final level after doctor and branch overrides. Null means "not set".
   num? defaultDoctorCommissionPercentage;
+
+  /// Clinic default for the assistant doctor's commission (cycle 5).
+  num? defaultAssistantCommissionPercentage;
+
+  /// IANA time zone; doctor shifts are checked in it (cycle 5). Default Africa/Cairo.
+  String? timezone;
   DateTime? createdAt;
   DateTime? updatedAt;
   String? id;
@@ -64,6 +72,9 @@ class Clinic {
       isActive: json["isActive"],
       defaultDoctorCommissionPercentage:
           json["defaultDoctorCommissionPercentage"],
+      defaultAssistantCommissionPercentage:
+          json["defaultAssistantCommissionPercentage"],
+      timezone: json["timezone"],
       createdAt: DateTime.tryParse(json["createdAt"] ?? ""),
       updatedAt: DateTime.tryParse(json["updatedAt"] ?? ""),
       id: json["id"],
@@ -76,6 +87,9 @@ class Clinic {
         "description": description,
         "defaultDoctorCommissionPercentage":
             defaultDoctorCommissionPercentage,
+        "defaultAssistantCommissionPercentage":
+            defaultAssistantCommissionPercentage,
+        if (timezone != null && timezone!.isNotEmpty) "timezone": timezone,
         "id": id,
         "error": error,
       };

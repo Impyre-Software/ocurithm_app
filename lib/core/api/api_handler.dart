@@ -695,7 +695,9 @@ class ApiHandler {
             }
           }
 
-          return ApiResponse.error(message, statusCode: statusCode);
+          // The body too: a 409 `confirmRequired` carries its details (cycle 5).
+          return ApiResponse.error(message,
+              statusCode: statusCode, rawData: error.response?.data);
 
         case DioExceptionType.cancel:
           return ApiResponse.error('Request cancelled', statusCode: 499);

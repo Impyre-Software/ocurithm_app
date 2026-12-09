@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:ocurithm/core/utils/egypt_locations.dart';
 
-/// Governorate (Alexandria by default) and, for Alexandria, an area picked from
-/// its districts — the structured half of the patient-registration address. The
-/// street details stay a free-text field on the form. Mirrors web's
-/// `AddressPicker`.
+/// Patient registration's address (cycle 5 item 5): governorate (Alexandria by
+/// default) and an area for **every** governorate — Alexandria's from its
+/// grouped districts, the others typed. Saved as "Area, Governorate". Mirrors
+/// web's `AddressPicker`.
 class PatientAddressPicker extends StatelessWidget {
   const PatientAddressPicker({
     super.key,
@@ -12,6 +12,7 @@ class PatientAddressPicker extends StatelessWidget {
     required this.area,
     required this.onGovernorateChanged,
     required this.onAreaChanged,
+    this.areaError,
   });
 
   final String governorate;
@@ -20,6 +21,9 @@ class PatientAddressPicker extends StatelessWidget {
 
   /// Null clears the area.
   final ValueChanged<String?> onAreaChanged;
+
+  /// Shown under the area (it is required when adding).
+  final String? areaError;
 
   bool get _isAlexandria => governorate == EgyptLocations.defaultGovernorate;
 
@@ -42,25 +46,32 @@ class PatientAddressPicker extends StatelessWidget {
             if (picked != null) onGovernorateChanged(picked);
           },
         ),
-        if (_isAlexandria) ...[
-          const SizedBox(height: 12),
-          _PickerField(
-            label: 'Area',
-            value: area,
-            placeholder: 'Choose an area',
-            icon: Icons.location_on_outlined,
-            onClear: area == null ? null : () => onAreaChanged(null),
-            onTap: () async {
-              final picked = await _showSearchablePicker(
-                context,
-                title: 'Area',
-                groups: EgyptLocations.alexandriaDistricts,
-                allowCustom: true,
-              );
-              if (picked != null) onAreaChanged(picked);
-            },
+        const SizedBox(height: 12),
+        _PickerField(
+          label: 'Area *',
+          value: area,
+          placeholder: 'Choose or type an area',
+          icon: Icons.location_on_outlined,
+          onClear: area == null ? null : () => onAreaChanged(null),
+          onTap: () async {
+            final picked = await _showSearchablePicker(
+              context,
+              title: 'Area',
+              // Alexandria has its list; other governorates take typed text.
+              groups: _isAlexandria ? EgyptLocations.alexandriaDistricts : const {},
+              allowCustom: true,
+            );
+            if (picked != null && picked.trim().isNotEmpty) {
+              onAreaChanged(picked.trim());
+            }
+          },
+        ),
+        if (areaError != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 16, top: 6),
+            child: Text(areaError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
           ),
-        ],
       ],
     );
   }
@@ -197,13 +208,20 @@ class _SearchablePickerSheetState extends State<_SearchablePickerSheet> {
               autofocus: true,
               decoration: InputDecoration(
                 hintText: widget.allowCustom
-                    ? 'Search, or type a new one'
+                    ? (widget.groups.isEmpty ? 'Type the area' : 'Search, or type a new one')
                     : 'Search',
                 prefixIcon: const Icon(Icons.search),
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),
               onChanged: (value) => setState(() => _query = value),
+              // Enter keeps what was typed (select or type).
+              textInputAction: TextInputAction.done,
+              onSubmitted: widget.allowCustom
+                  ? (value) {
+                      if (value.trim().isNotEmpty) Navigator.pop(context, value.trim());
+                    }
+                  : null,
             ),
             const SizedBox(height: 8),
             Expanded(

@@ -3,6 +3,7 @@ import 'package:ocurithm/modules/Patient/data/model/patients_model.dart';
 
 import '../../../../../modules/Branch/data/model/branches_model.dart';
 import '../model/booking_service.dart';
+import '../../../doctor_schedule.dart';
 
 class BookingController extends ChangeNotifier {
   BookingService bookingService;
@@ -49,10 +50,69 @@ class BookingController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Slots that are free only thanks to the two-rooms rule (cycle 5).
+  final Set<DateTime> _sharedSlots = {};
+  bool isSlotShared(int index) =>
+      index >= 0 && index < _allBookingSlots.length && _sharedSlots.contains(_allBookingSlots[index]);
+
+  /// The booked appointments of the selected day, moved onto that date.
+  List<({DateTime start, DateTime end, bool hasAssistant})> _bookedIntervals() {
+    return bookedSlots.map((slot) {
+      final DateTimeRange range = slot['Time'];
+      return (
+        start: _onSelectedDate(range.start),
+        end: _onSelectedDate(range.end),
+        hasAssistant: slot['hasAssistant'] == true,
+      );
+    }).toList();
+  }
+
+  DateTime _onSelectedDate(DateTime t) =>
+      DateTime(selectedDate!.year, selectedDate!.month, selectedDate!.day, t.hour, t.minute);
+
   void _generateBookingSlots() {
     _allBookingSlots.clear();
+    _sharedSlots.clear();
 
     if (serviceOpening == null || serviceClosing == null || selectedDate == null) return;
+
+    // Per-shift ranges (cycle 5 item 7): a slot must end within its shift, and the
+    // two-rooms rule decides which overlapping times are still free.
+    if (bookingService.dayRanges != null) {
+      final ranges = bookingService.dayRanges!(selectedDate!);
+      final booked = _bookedIntervals();
+      final duration = Duration(minutes: bookingService.serviceDuration);
+      for (final range in ranges) {
+        var current = range.start;
+        while (!current.add(duration).isAfter(range.end)) {
+          final end = current.add(duration);
+          final verdict = evaluateSlot(
+            start: current,
+            end: end,
+            hasAssistant: bookingService.hasAssistant,
+            booked: booked,
+          );
+          if (verdict == SlotVerdict.free || verdict == SlotVerdict.shared) {
+            _allBookingSlots.add(current);
+            if (verdict == SlotVerdict.shared) _sharedSlots.add(current);
+            current = end;
+          } else {
+            // Jump past the earliest overlapping visit that ends after now.
+            DateTime? next;
+            for (final b in booked) {
+              if (current.isBefore(b.end) && b.start.isBefore(end) && b.end.isAfter(current)) {
+                if (next == null || b.end.isBefore(next)) next = b.end;
+              }
+            }
+            current = (next != null && next.isAfter(current)) ? next : end;
+          }
+        }
+      }
+      if (_selectedSlot >= _allBookingSlots.length) {
+        _selectedSlot = -1;
+      }
+      return;
+    }
 
     // Create datetime for selected date with service hours
     DateTime dayStart = DateTime(
@@ -125,6 +185,9 @@ class BookingController extends ChangeNotifier {
 
   bool isSlotBooked(int index) {
     if (index >= _allBookingSlots.length) return false;
+
+    // With per-shift ranges every listed slot already passed the slot rule.
+    if (bookingService.dayRanges != null) return false;
 
     DateTime slotStart = _allBookingSlots[index];
     DateTime slotEnd = slotStart.add(Duration(minutes: bookingService.serviceDuration));

@@ -28,6 +28,7 @@ import '../../../../Examination Type/presentation/manager/get_examination_types_
 
 import '../../../../../core/utils/colors.dart';
 import '../../../../../core/widgets/DropdownPackage.dart';
+import 'assistant_dropdown.dart';
 import '../../../../../core/widgets/height_spacer.dart';
 import '../../../../../generated/l10n.dart';
 import '../../../../Patient/data/model/patients_model.dart';
@@ -70,9 +71,9 @@ class _FormDataAppointmentState extends State<FormDataAppointment> {
     cubit.add(ValidateFieldEvent('examinationType', isExamValid));
     if (!isExamValid) isValid = false;
 
-    final isPaymentValid = state.selectedPaymentMethod != null;
-    cubit.add(ValidateFieldEvent('paymentMethod', isPaymentValid));
-    if (!isPaymentValid) isValid = false;
+    // The payment method is optional here: money (and how it was paid) is
+    // chosen on the last step, and only when the patient pays at booking.
+    cubit.add(ValidateFieldEvent('paymentMethod', true));
 
     if (isValid) {
       try {
@@ -254,7 +255,7 @@ class _FormDataAppointmentState extends State<FormDataAppointment> {
           isValid: state.validationState['paymentMethod'] ?? true,
           validateText: "Must Select Payment Method",
           selectedValue: state.selectedPaymentMethod?.title,
-          hintText: 'Select Payment Method',
+          hintText: 'Payment method (optional)',
           readOnly: state.selectedClinic == null,
           itemAsString: (item) => item.title.toString(),
           onItemSelected: (item) {
@@ -337,6 +338,8 @@ class _FormDataAppointmentState extends State<FormDataAppointment> {
                         _buildPatientDropdown(context, state),
                         const HeightSpacer(size: 15),
                         _buildDoctorDropdown(context, state),
+                        const HeightSpacer(size: 15),
+                        const AssistantDropdown(),
                         const HeightSpacer(size: 15),
                         _buildExaminationTypeDropdown(context, state),
                         const HeightSpacer(size: 15),

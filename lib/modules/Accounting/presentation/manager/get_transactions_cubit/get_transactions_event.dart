@@ -13,6 +13,9 @@ class GetAllTransactionsEvent extends GetTransactionsEvent {
   final String? endDate;
   final String? search;
 
+  /// Branch filter (cycle 4 item 5); null: every branch the user may see.
+  final String? branch;
+
   GetAllTransactionsEvent({
     this.page,
     this.limit,
@@ -25,6 +28,7 @@ class GetAllTransactionsEvent extends GetTransactionsEvent {
     this.startDate,
     this.endDate,
     this.search,
+    this.branch,
   });
 }
 

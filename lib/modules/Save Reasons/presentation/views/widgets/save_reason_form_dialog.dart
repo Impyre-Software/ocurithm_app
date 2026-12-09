@@ -48,6 +48,8 @@ class _SaveReasonFormDialogState extends State<SaveReasonFormDialog> {
   Clinic? selectedClinic;
   bool clinicValidation = true;
   bool _allowCycloplegicRefraction = false;
+  bool _requiresEye = false;
+  bool _doublePriceForBothEyes = false;
 
   /// A clinic user has exactly one clinic, so the picker is hidden and theirs is
   /// used; only a super admin chooses where the reason is filed.
@@ -67,6 +69,9 @@ class _SaveReasonFormDialogState extends State<SaveReasonFormDialog> {
       _priceController.text = (widget.saveReason?.price ?? 0).toString();
       _allowCycloplegicRefraction =
           widget.saveReason?.allowCycloplegicRefraction ?? false;
+      _requiresEye = widget.saveReason?.requiresEye ?? false;
+      _doublePriceForBothEyes =
+          widget.saveReason?.doublePriceForBothEyes ?? false;
     } else {
       _priceController.text = '0';
     }
@@ -108,6 +113,8 @@ class _SaveReasonFormDialogState extends State<SaveReasonFormDialog> {
       // Optional for the user; an empty field means no fee rather than no value.
       price: num.tryParse(_priceController.text.trim()) ?? 0,
       allowCycloplegicRefraction: _allowCycloplegicRefraction,
+      requiresEye: _requiresEye,
+      doublePriceForBothEyes: _requiresEye && _doublePriceForBothEyes,
       clinic: widget.mode == SaveReasonFormMode.add ? selectedClinic : null,
     );
 
@@ -216,6 +223,8 @@ class _SaveReasonFormDialogState extends State<SaveReasonFormDialog> {
           _buildPriceField(),
           const SizedBox(height: 8),
           _buildCycloplegicToggle(),
+          const SizedBox(height: 8),
+          _buildEyeToggles(),
           const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -265,6 +274,50 @@ class _SaveReasonFormDialogState extends State<SaveReasonFormDialog> {
 
   /// The wording is about the *next* visit: ticking this is what lets a doctor record
   /// a cycloplegic refraction after reopening a visit parked for this reason.
+  Widget _buildEyeToggles() {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).dividerColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            value: _requiresEye,
+            onChanged: (value) => setState(() {
+              _requiresEye = value;
+              if (!value) _doublePriceForBothEyes = false;
+            }),
+            title: const Text(
+              'Ask which eye',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            subtitle: const Text(
+              'The doctor must choose Right, Left or Both when saving for this reason. The eye is recorded and shown on the bill.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+          if (_requiresEye)
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              value: _doublePriceForBothEyes,
+              onChanged: (value) =>
+                  setState(() => _doublePriceForBothEyes = value),
+              title: const Text(
+                'Price is per eye',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Choosing both eyes charges double the price. Each eye is charged once per visit.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCycloplegicToggle() {
     return Container(
       decoration: BoxDecoration(

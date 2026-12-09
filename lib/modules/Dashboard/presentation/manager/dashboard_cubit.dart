@@ -21,12 +21,17 @@ class DashboardCubit extends Bloc<DashboardEvent, DashboardState> {
       status: DashboardStatus.loading,
       startDate: event.start ?? state.startDate,
       endDate: event.end ?? state.endDate,
+      branch: event.branch,
+      clearBranch: event.clearBranch,
+      compare: event.compare,
     ));
 
     try {
       final data = await dashboardRepo.getDashboard(
         start: event.start ?? state.startDate,
         end: event.end ?? state.endDate,
+        branch: state.branch,
+        compare: state.compare,
       );
       emit(state.copyWith(
         status: DashboardStatus.success,

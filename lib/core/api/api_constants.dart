@@ -219,4 +219,9 @@ class ApiConstants {
   static String get accounts => "accounts";
   static String get accountOwnerOptions => "accounts/owner-options";
   static String get transactions => "transactions";
+  static String get billings => "billings";
+  static String billingByAppointment(String appointmentId) =>
+      "billings/by-appointment/$appointmentId";
+  static String get coupons => "coupons";
+  static String get couponsValidate => "coupons/validate";
 }

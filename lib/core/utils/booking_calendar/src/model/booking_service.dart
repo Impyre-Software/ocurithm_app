@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 class BookingService {
   ///
   /// The userId of the currently logged user
@@ -38,6 +40,15 @@ class BookingService {
   ///The selected booking slot's ending time
   DateTime bookingEnd;
 
+  /// The doctor's bookable ranges on a date (cycle 5): one per shift, cut to the
+  /// branch hours. When null, the day runs from [bookingStart] to [bookingEnd]
+  /// (the single range older callers pass).
+  List<DateTimeRange> Function(DateTime date)? dayRanges;
+
+  /// The appointment being booked or moved has an assistant: it may then share
+  /// a time with one of the doctor's appointments ("two rooms", cycle 5).
+  bool hasAssistant;
+
   BookingService({
     this.userEmail,
     this.userPhoneNumber,
@@ -49,6 +60,8 @@ class BookingService {
     required this.serviceName,
     required this.serviceDuration,
     this.servicePrice,
+    this.dayRanges,
+    this.hasAssistant = false,
   });
 
   BookingService.fromJson(Map<String, dynamic> json)
@@ -61,7 +74,9 @@ class BookingService {
         serviceId = json['serviceId'] as String?,
         serviceName = json['serviceName'] as String,
         serviceDuration = json['serviceDuration'] as int,
-        servicePrice = json['servicePrice'] as int?;
+        servicePrice = json['servicePrice'] as int?,
+        dayRanges = null,
+        hasAssistant = false;
 
   Map<String, dynamic> toJson() => {
         'userId': userId,
