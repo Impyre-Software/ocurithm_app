@@ -106,19 +106,64 @@ bool _hasRecordedAnything(ExaminationModel examinationModel) {
       ].any(hasEnteredValue);
 }
 
-class OneExaminationContent extends StatelessWidget {
+/// "Show all fields": lists every measurement field, including empty ones and values
+/// that are literally "-" or "N/A", instead of only what was entered. Mirrors web's
+/// toggle on the examination details. Reset each time a details page opens.
+final ValueNotifier<bool> _showAllFields = ValueNotifier<bool>(false);
+
+class OneExaminationContent extends StatefulWidget {
   final ExaminationModel examination;
 
   const OneExaminationContent({super.key, required this.examination});
 
   @override
+  State<OneExaminationContent> createState() => _OneExaminationContentState();
+}
+
+class _OneExaminationContentState extends State<OneExaminationContent> {
+  @override
+  void initState() {
+    super.initState();
+    _showAllFields.value = false;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _OneExaminationBody(examination: widget.examination);
+}
+
+class _OneExaminationBody extends StatelessWidget {
+  final ExaminationModel examination;
+
+  const _OneExaminationBody({required this.examination});
+
+  @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: _showAllFields,
+      builder: (context, showAll, _) => _buildBody(context),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
     return SingleChildScrollView(
       child: Column(
         children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => _showAllFields.value = !_showAllFields.value,
+              icon: Icon(_showAllFields.value
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined),
+              label: Text(_showAllFields.value
+                  ? 'Show entered only'
+                  : 'Show all fields'),
+            ),
+          ),
           // Patient Info and History Section
           Column(
             spacing: 10,
@@ -1111,15 +1156,26 @@ class OneExaminationContent extends StatelessWidget {
     // are. The eye without a value shows a dash so the rows stay lined up.
     final rightData = dataMapper(false);
     final leftData = dataMapper(true);
+    final showAll = _showAllFields.value;
     final keys = rightData.keys
         .where((key) =>
-            hasEnteredValue(rightData[key]) || hasEnteredValue(leftData[key]))
+            showAll ||
+            hasEnteredValue(rightData[key]) ||
+            hasEnteredValue(leftData[key]))
         .toList();
     if (keys.isEmpty) return const SizedBox.shrink();
 
+    // "Show all" reveals what is literally stored ("-", "N/A") rather than hiding it.
+    dynamic shown(dynamic value) {
+      if (hasEnteredValue(value)) return value;
+      if (showAll && value != null && value.toString().trim().isNotEmpty) {
+        return value;
+      }
+      return _emptyEyeValue;
+    }
+
     Map<String, dynamic> visible(Map<String, dynamic> data) => {
-          for (final key in keys)
-            key: hasEnteredValue(data[key]) ? data[key] : _emptyEyeValue,
+          for (final key in keys) key: shown(data[key]),
         };
 
     return _buildComparisonRow(
@@ -1167,7 +1223,7 @@ class OneExaminationContent extends StatelessWidget {
             leftChild: _buildEyeLabel(true),
           ),
           const HeightSpacer(size: 12),
-          if (_hasConfrontationReading(examination))
+          if (_showAllFields.value || _hasConfrontationReading(examination))
             _buildComparisonRow(
               context,
               rightChild: _buildQuadrantSection(context,
@@ -1236,7 +1292,7 @@ class OneExaminationContent extends StatelessWidget {
           ),
           // Absent from almost every visit, so the block is skipped rather than
           // shown as a row of dashes.
-          if (_hasCycloplegicReading(examination))
+          if (_showAllFields.value || _hasCycloplegicReading(examination))
             _buildSectionComparison(
               context,
               title: 'Cycloplegic Refraction',

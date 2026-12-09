@@ -2,6 +2,7 @@ import '../../../modules/Billing/presentation/views/bills_view.dart';
 import '../../../modules/Billing/presentation/views/coupons_view.dart';
 import '../../../modules/Finance/presentation/appointment_sources_view.dart';
 import '../../../modules/Finance/presentation/branch_money_views.dart';
+import '../../../modules/Finance/presentation/accounting_report_view.dart';
 import '../../../modules/Finance/presentation/employees_view.dart';
 import '../../../modules/Finance/presentation/expense_categories_view.dart';
 import '../../../modules/Finance/presentation/expenses_view.dart';
@@ -338,6 +339,17 @@ class MainCubit extends Cubit<MainState> {
             CapabilityKeys.showTransactions
           ],
           keywords: ["money", "cash", "drawer", "report"],
+        ),
+        _DrawerEntry(
+          title: "Accounting Report",
+          page: AccountingReportView(),
+          icon: "assets/icons/branch.svg",
+          anyOf: [
+            CapabilityKeys.showAccounts,
+            CapabilityKeys.manageAccounts,
+            CapabilityKeys.viewBills
+          ],
+          keywords: ["money", "report", "visits", "export", "csv", "bills"],
         ),
         _DrawerEntry(
           title: "Branch Summary",

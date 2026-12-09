@@ -1,3 +1,4 @@
+import 'package:ocurithm/modules/Finance/presentation/attendance_card.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -579,6 +580,7 @@ class _ReceptionistFormViewState extends State<ReceptionistFormView> {
             // Pay (cycle 4 item 9): hides itself for anyone who can't manage rates.
             if (!_isAddMode && widget.receptionistId != null)
               PayRatesCard(userId: widget.receptionistId!),
+              AttendanceCard(userId: widget.receptionistId!),
 
             // Birth Date Picker
             _buildBirthDatePicker(context, theme, isDark),

@@ -10,6 +10,7 @@ import '../../Billing/data/models/billing_models.dart';
 import '../data/finance_models.dart';
 import '../data/finance_repo.dart';
 import 'finance_widgets.dart';
+import 'attendance_card.dart';
 import 'pay_rates.dart';
 
 /// Management → Employees (cycle 4 item 8): staff who never log in (nurses,
@@ -196,6 +197,21 @@ class _EmployeesViewState extends State<EmployeesView> {
                         children: [
                           if (!employee.isActive)
                             Text('Inactive', style: TextStyle(color: theme.hintColor)),
+                          if (canManageAttendance && employee.rates.hourlyRate != null)
+                            IconButton(
+                              tooltip: 'Attendance',
+                              icon: const Icon(Icons.access_time),
+                              onPressed: () => showModalBottomSheet<void>(
+                                context: context,
+                                isScrollControlled: true,
+                                useSafeArea: true,
+                                builder: (_) => SingleChildScrollView(
+                                  padding: const EdgeInsets.all(16),
+                                  child: AttendanceCard(
+                                      userId: employee.id, userName: employee.name),
+                                ),
+                              ),
+                            ),
                           if (_canManage)
                             IconButton(
                               tooltip: 'Delete',

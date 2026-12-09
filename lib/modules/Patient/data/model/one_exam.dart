@@ -556,6 +556,7 @@ class Action {
     this.actionId,
     this.medicine = const [],
     this.nStyle,
+    this.refractionSource,
   });
 
   String? action;
@@ -572,6 +573,10 @@ class Action {
   /// existed.
   String? nStyle;
 
+  /// Glasses prescriptions only: `autorefraction`, `refined` or `cycloplegic`.
+  /// Unset reads as refined.
+  String? refractionSource;
+
   factory Action.fromJson(Map<String, dynamic> json) {
     return Action(
       action: json["action"],
@@ -587,6 +592,7 @@ class Action {
       id: json["_id"],
       actionId: json["id"],
       nStyle: json["nStyle"],
+      refractionSource: json["refractionSource"],
     );
   }
 
@@ -599,6 +605,7 @@ class Action {
         "_id": id,
         "id": actionId,
         if (nStyle != null) "nStyle": nStyle,
+        if (refractionSource != null) "refractionSource": refractionSource,
       };
 }
 

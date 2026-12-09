@@ -6,7 +6,10 @@ import '../../../data/models/dashboard_model.dart';
 class TodayAppointmentsWidget extends StatelessWidget {
   final Today? today;
 
-  const TodayAppointmentsWidget({super.key, this.today});
+  /// Opens the list behind a status card (status as the API names it).
+  final void Function(String status, String label)? onStatusTap;
+
+  const TodayAppointmentsWidget({super.key, this.today, this.onStatusTap});
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +170,18 @@ class TodayAppointmentsWidget extends StatelessWidget {
   }
 
   Widget _statusCard(BuildContext context, _StatusItem item, bool isDark) {
+    final tappable = onStatusTap != null && (item.count ?? 0) > 0;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: tappable
+          ? () => onStatusTap!(
+              item.title[0] + item.title.substring(1).toLowerCase(), item.title[0] + item.title.substring(1).toLowerCase())
+          : null,
+      child: _statusCardBody(context, item, isDark),
+    );
+  }
+
+  Widget _statusCardBody(BuildContext context, _StatusItem item, bool isDark) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(

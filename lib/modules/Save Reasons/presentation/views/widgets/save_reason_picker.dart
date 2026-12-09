@@ -15,7 +15,10 @@ const int _maxReasons = 10;
 /// should be saved; a result with empty [ids] means the clinic has no reasons
 /// configured, so the save proceeds without one.
 class SaveReasonPick {
-  const SaveReasonPick(this.ids);
+  const SaveReasonPick(this.ids, [this.eyes = const {}]);
+
+  /// Reason id → `right`, `left` or `both`, for the reasons that ask which eye.
+  final Map<String, String> eyes;
 
   /// Every reason picked for this save (cycle 4 item 1: several can apply).
   final List<String> ids;
@@ -42,15 +45,15 @@ Future<SaveReasonPick?> promptForSaveReason(BuildContext context) async {
 
   if (!context.mounted) return null;
 
-  final selected = await showModalBottomSheet<List<String>>(
+  final selected = await showModalBottomSheet<SaveReasonPick>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (context) => _SaveReasonSheet(reasons: reasons),
   );
 
-  if (selected == null || selected.isEmpty) return null;
-  return SaveReasonPick(selected);
+  if (selected == null || selected.ids.isEmpty) return null;
+  return selected;
 }
 
 class _SaveReasonSheet extends StatefulWidget {
@@ -64,10 +67,23 @@ class _SaveReasonSheet extends StatefulWidget {
 
 class _SaveReasonSheetState extends State<_SaveReasonSheet> {
   final List<String> _selected = [];
+  final Map<String, String> _eyes = {};
 
   num get _addOns => widget.reasons
       .where((reason) => _selected.contains(reason.id))
-      .fold<num>(0, (sum, reason) => sum + (reason.price ?? 0));
+      .fold<num>(0, (sum, reason) {
+        final factor = reason.requiresEye &&
+                reason.doublePriceForBothEyes &&
+                _eyes[reason.id] == 'both'
+            ? 2
+            : 1;
+        return sum + (reason.price ?? 0) * factor;
+      });
+
+  bool get _missingEye => widget.reasons.any((reason) =>
+      _selected.contains(reason.id) &&
+      reason.requiresEye &&
+      !_eyes.containsKey(reason.id));
 
   void _toggle(SaveReason reason) {
     final id = reason.id;
@@ -75,6 +91,7 @@ class _SaveReasonSheetState extends State<_SaveReasonSheet> {
     setState(() {
       if (_selected.contains(id)) {
         _selected.remove(id);
+        _eyes.remove(id);
       } else if (_selected.length < _maxReasons) {
         _selected.add(id);
       }
@@ -181,10 +198,26 @@ class _SaveReasonSheetState extends State<_SaveReasonSheet> {
                               ),
                             ),
                           ),
+                          if (isSelected && reason.requiresEye) ...[
+                            for (final eye in const ['right', 'left', 'both'])
+                              Padding(
+                                padding: EdgeInsets.only(right: 4.w),
+                                child: ChoiceChip(
+                                  label: Text(
+                                    eye[0].toUpperCase() + eye.substring(1),
+                                    style: TextStyle(fontSize: 11.sp),
+                                  ),
+                                  selected: _eyes[reason.id] == eye,
+                                  visualDensity: VisualDensity.compact,
+                                  onSelected: (_) =>
+                                      setState(() => _eyes[reason.id!] = eye),
+                                ),
+                              ),
+                          ],
                           // A priced reason is added to the visit's bill once.
                           if ((reason.price ?? 0) > 0)
                             Text(
-                              '+${reason.price} EGP',
+                              '+${reason.price} EGP${reason.requiresEye && reason.doublePriceForBothEyes ? ' / eye' : ''}',
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.w600,
@@ -203,9 +236,11 @@ class _SaveReasonSheetState extends State<_SaveReasonSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    _selected.isEmpty
-                        ? 'Choose at least one'
-                        : '${_selected.length} selected',
+                    _missingEye
+                        ? 'Choose an eye for each marked reason'
+                        : _selected.isEmpty
+                            ? 'Choose at least one'
+                            : '${_selected.length} selected',
                     style: TextStyle(fontSize: 13.sp, color: Colors.grey),
                   ),
                 ),
@@ -233,9 +268,12 @@ class _SaveReasonSheetState extends State<_SaveReasonSheet> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    onPressed: _selected.isEmpty
+                    onPressed: _selected.isEmpty || _missingEye
                         ? null
-                        : () => Navigator.pop(context, List<String>.from(_selected)),
+                        : () => Navigator.pop(
+                            context,
+                            SaveReasonPick(List<String>.from(_selected),
+                                Map<String, String>.from(_eyes))),
                     child: const Text(
                       'Save',
                       style: TextStyle(color: Colors.white),

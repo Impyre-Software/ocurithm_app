@@ -125,6 +125,7 @@ class CapabilityKeys {
   static const String viewAllBranchesAccounting = 'viewAllBranchesAccounting';
   static const String showEmployees = 'showEmployees';
   static const String manageEmployees = 'manageEmployees';
+  static const String manageAttendance = 'manageAttendance';
   static const String showExpenses = 'showExpenses';
   static const String manageExpenses = 'manageExpenses';
   static const String approveExpenses = 'approveExpenses';
@@ -206,6 +207,7 @@ class CapabilityKeys {
     viewAllBranchesAccounting,
     showEmployees,
     manageEmployees,
+    manageAttendance,
     showExpenses,
     manageExpenses,
     approveExpenses,

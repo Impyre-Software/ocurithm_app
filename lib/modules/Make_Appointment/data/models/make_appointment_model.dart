@@ -18,6 +18,10 @@ class MakeAppointmentModel {
     this.assistantDoctor,
   });
 
+  /// Edit only: send `null` to remove the source / the discount and coupon.
+  bool clearSource = false;
+  bool clearAdjustment = false;
+
   /// Assistant doctor id (cycle 5), sent on create only.
   String? assistantDoctor;
 
@@ -77,6 +81,8 @@ class MakeAppointmentModel {
         if (discount != null) "discount": discount,
         if (couponCode != null && couponCode!.isNotEmpty) "couponCode": couponCode,
         if (source != null) "source": source,
+        if (clearSource && source == null) "source": null,
+        if (clearAdjustment) ...{"discount": null, "couponCode": null},
         if (assistantDoctor != null) "assistantDoctor": assistantDoctor,
       };
 }

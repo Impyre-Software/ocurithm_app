@@ -1,3 +1,4 @@
+import 'package:ocurithm/modules/Finance/presentation/attendance_card.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -234,6 +235,9 @@ class _ProfileViewBodyState extends State<ProfileViewBody> {
                       // An admin's own pay (cycle 4 item 9); hidden when refused.
                       if (AuthService.isAdmin && AuthService.currentUser?.id != null)
                         PayRatesCard(userId: AuthService.currentUser!.id!),
+                        AttendanceCard(
+                            userId: AuthService.currentUser!.id!,
+                            userName: AuthService.currentUser!.name),
 
                       SizedBox(height: 40.h),
                     ],

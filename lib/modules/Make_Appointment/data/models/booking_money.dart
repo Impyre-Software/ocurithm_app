@@ -12,8 +12,12 @@ class BookingMoney {
   /// The examination price at the chosen branch.
   num price = 0;
 
-  /// `none`, `discount` or `coupon`.
+  /// `keep` (editing an appointment: leave it as it is), `none`, `discount` or
+  /// `coupon`.
   String adjustmentKind = 'none';
+
+  /// Editing: the source was changed in the picker (including to none).
+  bool sourceTouched = false;
   String discountType = 'percentage';
   num? discountValue;
   String discountReason = '';
@@ -93,6 +97,7 @@ class BookingMoney {
 
   void reset() {
     source = null;
+    sourceTouched = false;
     price = 0;
     adjustmentKind = 'none';
     discountType = 'percentage';

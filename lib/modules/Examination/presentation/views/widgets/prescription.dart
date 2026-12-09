@@ -84,6 +84,7 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
   /// How the near-vision row is printed on a glasses prescription. Defaults to
   /// manual, matching how the printout behaved before the setting existed.
   String selectedNStyle = GlassesPrescription.nStyleManual;
+  String selectedRefractionSource = GlassesPrescription.sourceRefined;
   final TextEditingController typeOfLens = TextEditingController();
   final TextEditingController diagnosisController = TextEditingController();
 
@@ -411,6 +412,7 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
   Map<String, dynamic> getFinalizationData({
     String action = 'create',
     List<String> saveReasonIds = const [],
+    Map<String, String> saveReasonEyes = const {},
   }) {
     return {
       'diagnosis':
@@ -420,6 +422,8 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
       'action': action,
       // Only meaningful on a draft save; the backend ignores it otherwise.
       if (action == 'save' && saveReasonIds.isNotEmpty) 'saveReasons': saveReasonIds,
+      if (action == 'save' && saveReasonEyes.isNotEmpty)
+        'saveReasonEyes': saveReasonEyes,
     };
   }
 
@@ -480,6 +484,7 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
         prescription.data =
             GlassesPrescription.normalizeIpd(IPDController.text);
         prescription.nStyle = selectedNStyle;
+        prescription.refractionSource = selectedRefractionSource;
         break;
 
       case 'Prescribe medications':
@@ -967,6 +972,46 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
                 ),
                 const HeightSpacer(size: 10),
                 Text(
+                  "Print refraction from",
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.bold,
+                    color: Colorz.primaryColor,
+                  ),
+                ),
+                Divider(height: 24.h),
+                DropdownItem(
+                  radius: 8,
+                  border: Theme.of(context).dividerColor,
+                  color: Theme.of(context).cardColor,
+                  isShadow: false,
+                  height: 14,
+                  iconData: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: Theme.of(context).iconTheme.color,
+                  ),
+                  items: GlassesPrescription.sourceLabels.keys.toList(),
+                  isLoading: false,
+                  selectedValue: selectedRefractionSource,
+                  hintText: 'Select refraction',
+                  itemAsString: (item) =>
+                      GlassesPrescription.sourceLabels[item.toString()] ??
+                      item.toString(),
+                  onItemSelected: (item) {
+                    setState(() {
+                      selectedRefractionSource = item.toString();
+                    });
+                  },
+                ),
+                Padding(
+                  padding: EdgeInsets.only(top: 6.h),
+                  child: Text(
+                    'The values below are what the prescription prints.',
+                    style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+                  ),
+                ),
+                const HeightSpacer(size: 10),
+                Text(
                   "N Style",
                   style: TextStyle(
                     fontSize: 18.sp,
@@ -1025,15 +1070,21 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
                             sectionIndex: 2,
                             data: {
                               'Spherical': FormatHelper.formatPositiveValue(
-                                  widget.examination?.measurements[1]
-                                          .refinedRefractionSpherical ??
+                                  GlassesPrescription.pickRefraction(
+                                              widget.examination?.measurements[1],
+                                              selectedRefractionSource)
+                                          .spherical ??
                                       ''),
                               'Cylindrical': FormatHelper.formatPositiveValue(
-                                  widget.examination?.measurements[1]
-                                          .refinedRefractionCylindrical ??
+                                  GlassesPrescription.pickRefraction(
+                                              widget.examination?.measurements[1],
+                                              selectedRefractionSource)
+                                          .cylindrical ??
                                       ''),
-                              'Axis': widget.examination?.measurements[1]
-                                      .refinedRefractionAxis ??
+                              'Axis': GlassesPrescription.pickRefraction(
+                                          widget.examination?.measurements[1],
+                                          selectedRefractionSource)
+                                      .axis ??
                                   'N/A',
                               'NearVision': FormatHelper.formatPositiveValue(
                                   widget.examination?.measurements[1]
@@ -1054,15 +1105,21 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
                             sectionIndex: 2,
                             data: {
                               'Spherical': FormatHelper.formatPositiveValue(
-                                  widget.examination?.measurements[0]
-                                          .refinedRefractionSpherical ??
+                                  GlassesPrescription.pickRefraction(
+                                              widget.examination?.measurements[0],
+                                              selectedRefractionSource)
+                                          .spherical ??
                                       '-'),
                               'Cylindrical': FormatHelper.formatPositiveValue(
-                                  widget.examination?.measurements[0]
-                                          .refinedRefractionCylindrical ??
+                                  GlassesPrescription.pickRefraction(
+                                              widget.examination?.measurements[0],
+                                              selectedRefractionSource)
+                                          .cylindrical ??
                                       '-'),
-                              'Axis': widget.examination?.measurements[0]
-                                      .refinedRefractionAxis ??
+                              'Axis': GlassesPrescription.pickRefraction(
+                                          widget.examination?.measurements[0],
+                                          selectedRefractionSource)
+                                      .axis ??
                                   '-',
                               'NearVision': FormatHelper.formatPositiveValue(
                                   widget.examination?.measurements[0]
@@ -1990,6 +2047,7 @@ class _MedicalTreeFormBodyState extends State<_MedicalTreeFormBody> {
                 data: getFinalizationData(
                   action: 'save',
                   saveReasonIds: pick.ids,
+                  saveReasonEyes: pick.eyes,
                 ),
               );
         },

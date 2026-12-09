@@ -295,6 +295,9 @@ class ExaminationFormCubit extends Cubit<ExaminationFormState> {
   /// Every reason picked for a draft save (cycle 4: several can apply).
   List<String> saveReasonIds = const [];
 
+  /// Eye chosen for each reason that asks for one (reason id → right/left/both).
+  Map<String, String> saveReasonEyes = const {};
+
   @override
   Future<void> close() {
     familyHistoryController.dispose();
@@ -390,6 +393,8 @@ class ExaminationFormCubit extends Cubit<ExaminationFormState> {
         // Only meaningful on a draft save; the backend ignores it otherwise.
         if (action == 'save' && saveReasonIds.isNotEmpty)
           "saveReasons": saveReasonIds,
+        if (action == 'save' && saveReasonEyes.isNotEmpty)
+          "saveReasonEyes": saveReasonEyes,
       },
       "examinationHistory": examinationHistory,
       "examinationComplain": examinationComplain,

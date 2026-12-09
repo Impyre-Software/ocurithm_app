@@ -677,6 +677,7 @@ class EyeExaminationView extends StatelessWidget {
 
                 cubit.action = "save";
                 cubit.saveReasonIds = pick.ids;
+                cubit.saveReasonEyes = pick.eyes;
                 context
                     .read<ExaminationActionsCubit>()
                     .createExamination(data: cubit.examinationData());

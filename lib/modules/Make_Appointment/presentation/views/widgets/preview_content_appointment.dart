@@ -67,9 +67,11 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
               child: Column(
                 children: [
                   _buildPreviewCard(context, state),
-                  if (!widget.isUpdated) ...[
+                  ...[
                     SizedBox(height: 20.h),
                     BookingMoneyCard(
+                      edit: widget.isUpdated,
+                      initialSource: widget.appointment?.source?.id,
                       money: context.read<MakeAppointmentCubit>().money,
                       examinationTypeId: state.selectedExaminationType?.id,
                       branchId: state.selectedBranch?.id,
@@ -427,8 +429,44 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
                   );
                 } else {
                   if (widget.isUpdated == true) {
+                    final money = cubit.money;
+                    final problem = money.problem;
+                    if (problem != null) {
+                      if (!context.mounted) return;
+                      SnackbarService.showError(context, message: problem);
+                      return;
+                    }
+                    final original = widget.appointment;
+                    if (original?.status == 'Arrived' &&
+                        original?.datetime != null &&
+                        state.selectedTime != null &&
+                        !state.selectedTime!.isAtSameMomentAs(original!.datetime!)) {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (dialog) => AlertDialog(
+                          title: const Text('Patient already arrived'),
+                          content: const Text(
+                              'Moving the visit marks it Delayed and clears the arrival time. Continue?'),
+                          actions: [
+                            TextButton(
+                                onPressed: () => Navigator.pop(dialog, false),
+                                child: const Text('Cancel')),
+                            TextButton(
+                                onPressed: () => Navigator.pop(dialog, true),
+                                child: const Text('Continue')),
+                          ],
+                        ),
+                      );
+                      if (confirmed != true) return;
+                      if (!context.mounted) return;
+                    }
+                    final removeAdjustment = money.adjustmentKind == 'none';
                     cubit.add(EditAppointmentEvent(
                       model: MakeAppointmentModel(
+                          // 'keep' leaves the discount or coupon alone; 'none' removes it.
+                          discount: money.discount,
+                          couponCode: money.couponCode,
+                          source: money.source?.id,
                           id: widget.appointment?.id,
                           doctor: state.selectedDoctor?.id,
                           branch: state.selectedBranch?.id,
@@ -436,9 +474,12 @@ class _AppointmentPreviewContentState extends State<AppointmentPreviewContent> {
                           paymentMethod: state.selectedPaymentMethod?.id,
                           examinationType: state.selectedExaminationType?.id,
                           patient: state.selectedPatient?.id,
-                          status: "Scheduled",
+                          // No status: the API moves an arrived visit to Delayed when
+                          // its time changes (cycle 6 item 8).
                           clinic: state.selectedClinic?.id,
-                          note: cubit.noteController.text),
+                          note: cubit.noteController.text)
+                        ..clearAdjustment = removeAdjustment
+                        ..clearSource = money.sourceTouched && money.source == null,
                     ));
                   } else {
                     final problem = cubit.money.problem;

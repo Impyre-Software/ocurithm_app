@@ -17,6 +17,8 @@ class DashboardState {
   final String? errorMessage;
   final DateTime? startDate;
   final DateTime? endDate;
+  final String? branch;
+  final bool compare;
 
   const DashboardState({
     this.status = DashboardStatus.initial,
@@ -24,6 +26,8 @@ class DashboardState {
     this.errorMessage,
     this.startDate,
     this.endDate,
+    this.branch,
+    this.compare = false,
   });
 
   DashboardState copyWith({
@@ -32,6 +36,9 @@ class DashboardState {
     String? errorMessage,
     DateTime? startDate,
     DateTime? endDate,
+    String? branch,
+    bool clearBranch = false,
+    bool? compare,
   }) {
     return DashboardState(
       status: status ?? this.status,
@@ -39,6 +46,8 @@ class DashboardState {
       errorMessage: errorMessage ?? this.errorMessage,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
+      branch: clearBranch ? null : (branch ?? this.branch),
+      compare: compare ?? this.compare,
     );
   }
 }

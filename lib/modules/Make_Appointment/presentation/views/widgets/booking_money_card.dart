@@ -23,7 +23,13 @@ class BookingMoneyCard extends StatefulWidget {
     this.clinicId,
     this.basePrice,
     this.defaultPaymentMethod,
+    this.edit = false,
+    this.initialSource,
   });
+
+  /// Editing an existing appointment: source and discount only, no payment.
+  final bool edit;
+  final String? initialSource;
 
   final BookingMoney money;
   final String? examinationTypeId;
@@ -59,6 +65,7 @@ class _BookingMoneyCardState extends State<BookingMoneyCard> {
   void initState() {
     super.initState();
     _m.reset();
+    if (widget.edit) _m.adjustmentKind = 'keep';
     _m.paymentMethod = widget.defaultPaymentMethod;
     _m.price = widget.basePrice ?? 0;
     _loadPrice();
@@ -164,7 +171,10 @@ class _BookingMoneyCardState extends State<BookingMoneyCard> {
             Wrap(
               spacing: 8,
               children: [
-                _choice('none', 'None', _m.adjustmentKind, (v) => _m.adjustmentKind = v),
+                if (widget.edit)
+                  _choice('keep', 'Keep', _m.adjustmentKind, (v) => _m.adjustmentKind = v),
+                _choice('none', widget.edit ? 'Remove' : 'None', _m.adjustmentKind,
+                    (v) => _m.adjustmentKind = v),
                 if (_canDiscount)
                   _choice('discount', 'Discount', _m.adjustmentKind,
                       (v) => _m.adjustmentKind = v),
@@ -244,12 +254,12 @@ class _BookingMoneyCardState extends State<BookingMoneyCard> {
             _row('Discount', _m.adjustment > 0 ? '−${formatMoney(_m.adjustment)}' : '—'),
             _row('Total', formatMoney(_m.total, freeForZero: true), strong: true),
 
-            if (_m.total > 0 && _m.sourceCollects) ...[
+            if (!widget.edit && _m.total > 0 && _m.sourceCollects) ...[
               const Divider(height: 24),
               Text('${_m.source!.name} pays for this visit: nothing is taken from the patient.',
                   style: TextStyle(color: Colors.green.shade700)),
             ],
-            if (_m.total > 0 && !_m.sourceCollects) ...[
+            if (!widget.edit && _m.total > 0 && !_m.sourceCollects) ...[
               const Divider(height: 24),
               const Text('Payment now', style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
@@ -305,6 +315,10 @@ class _BookingMoneyCardState extends State<BookingMoneyCard> {
       builder: (context, snapshot) {
         final sources = snapshot.data ?? const <AppointmentSource>[];
         if (sources.isEmpty) return const SizedBox.shrink();
+        // Editing starts from the appointment's own source until the picker is touched.
+        if (widget.edit && !_m.sourceTouched && _m.source == null) {
+          _m.source = sources.where((s) => s.id == widget.initialSource).firstOrNull;
+        }
         final value = sources.any((s) => s.id == _m.source?.id) ? _m.source!.id : null;
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -325,6 +339,7 @@ class _BookingMoneyCardState extends State<BookingMoneyCard> {
                 ],
                 onChanged: (id) => setState(() {
                   _m.source = sources.where((s) => s.id == id).firstOrNull;
+                  _m.sourceTouched = true;
                 }),
               ),
               if (_m.source != null)
