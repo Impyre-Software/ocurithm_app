@@ -55,8 +55,9 @@ class _BookingMoneyCardState extends State<BookingMoneyCard> {
 
   /// Active sources; empty (and the picker hidden) when the clinic has none or
   /// the list is refused.
-  late final Future<List<AppointmentSource>> _sources =
-      FinanceRepo().sources(isActive: true).catchError((Object _) => <AppointmentSource>[]);
+  late final Future<List<AppointmentSource>> _sources = FinanceRepo()
+      .sources(isActive: true, clinic: widget.clinicId)
+      .catchError((Object _) => <AppointmentSource>[]);
 
   BookingMoney get _m => widget.money;
   bool get _canDiscount => CapabilityServices.hasCapability(CapabilityKeys.applyDiscounts);

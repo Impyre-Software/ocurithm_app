@@ -340,7 +340,7 @@ class _ExpenseDetailsPageState extends State<ExpenseDetailsPage> {
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('Expense')),
-        body: FutureBuilder<Expense>(
+        body: ClinicBarScope.wrap(context, FutureBuilder<Expense>(
           future: _future,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
@@ -521,7 +521,7 @@ class _ExpenseDetailsPageState extends State<ExpenseDetailsPage> {
               ],
             );
           },
-        ),
+        )),
       ),
     );
   }

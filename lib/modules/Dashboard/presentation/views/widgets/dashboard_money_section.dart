@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../core/Network/shared.dart';
+import '../../../../Finance/presentation/clinic_scoped.dart';
+import '../../../../Finance/presentation/finance_widgets.dart';
 import '../../../data/dashboard_extras.dart';
 
 String _egp(num value) => '${value.toStringAsFixed(value % 1 == 0 ? 0 : 2)} EGP';
 
 /// Money cards, today's in/out, a daily bars chart and breakdowns (cycle 6 item 1).
-class DashboardMoneySection extends StatelessWidget {
+class DashboardMoneySection extends StatefulWidget {
   const DashboardMoneySection({
     super.key,
     this.start,
@@ -20,11 +23,53 @@ class DashboardMoneySection extends StatelessWidget {
   final bool compare;
 
   @override
+  State<DashboardMoneySection> createState() => _DashboardMoneySectionState();
+}
+
+class _DashboardMoneySectionState extends State<DashboardMoneySection> {
+  late String? _clinic = CacheHelper.getUser("user")?.clinic?.id;
+
+  @override
   Widget build(BuildContext context) {
+    if (!isCrossClinicUser) return _figures(null);
+
+    // The figures belong to one clinic: the chosen branch's, else the picked one.
+    return FutureBuilder(
+      future: BranchOptions.load(),
+      builder: (context, snapshot) {
+        final branchClinic = snapshot.data
+            ?.where((b) => b.id == widget.branch)
+            .firstOrNull
+            ?.subtitle;
+        final clinic = branchClinic ?? _clinic;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClinicField(
+              value: clinic,
+              enabled: branchClinic == null,
+              onChanged: (value) => setState(() => _clinic = value),
+            ),
+            const SizedBox(height: 12),
+            if (clinic == null)
+              const Text('Choose a clinic to see its money.')
+            else
+              _figures(clinic),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _figures(String? clinic) {
+    final start = widget.start;
+    final end = widget.end;
+    final branch = widget.branch;
+    final compare = widget.compare;
     return FutureBuilder<DashboardMoney>(
-      key: ValueKey('$start-$end-$branch-$compare'),
-      future: DashboardExtrasRepo()
-          .money(start: start, end: end, branch: branch, compare: compare),
+      key: ValueKey('$start-$end-$branch-$compare-$clinic'),
+      future: DashboardExtrasRepo().money(
+          start: start, end: end, branch: branch, compare: compare, clinic: clinic),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Padding(

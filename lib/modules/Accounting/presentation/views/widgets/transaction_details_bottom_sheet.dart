@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../Billing/presentation/views/bill_page.dart';
 import '../../../../Billing/presentation/widgets/billing_widgets.dart';
+import '../../../../Finance/presentation/clinic_scoped.dart';
 import '../../../../Finance/presentation/expenses_view.dart';
 import '../../../../Finance/presentation/source_settlements_view.dart';
 import 'package:intl/intl.dart';
@@ -177,7 +178,9 @@ class TransactionDetailsBottomSheet extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () {
                 Navigator.pop(context);
-                Get.to(() => ExpenseDetailsPage(expenseId: transaction.entityId!));
+                Get.to(() => ClinicScoped(
+                    title: 'Expense',
+                    child: ExpenseDetailsPage(expenseId: transaction.entityId!)));
               },
               icon: const Icon(Icons.receipt_outlined),
               label: const Text('Open expense'),

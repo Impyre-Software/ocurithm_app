@@ -20,14 +20,55 @@ String _hours(num hours) {
   return '${total ~/ 60}h ${(total % 60).toString().padLeft(2, '0')}m';
 }
 
+/// A list row's shortcut to one person's attendance. Hidden without
+/// `manageAttendance` or without a user account to record it on.
+class AttendanceButton extends StatelessWidget {
+  const AttendanceButton({super.key, required this.userId, this.userName});
+
+  final String? userId;
+  final String? userName;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = userId;
+    if (!canManageAttendance || id == null) return const SizedBox.shrink();
+    return IconButton(
+      tooltip: 'Attendance',
+      icon: const Icon(Icons.access_time),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (userName != null)
+                Text(userName!, style: Theme.of(context).textTheme.titleLarge),
+              AttendanceCard(userId: id, userName: userName, standalone: true),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Attendance and salary for one person (cycle 6 item 12), shown on the doctor,
 /// receptionist, admin-profile and employee screens next to their Pay card. Hidden
 /// without `manageAttendance` or until an hourly rate and daily hours are set.
 class AttendanceCard extends StatefulWidget {
-  const AttendanceCard({super.key, required this.userId, this.userName});
+  const AttendanceCard(
+      {super.key, required this.userId, this.userName, this.standalone = false});
 
   final String userId;
   final String? userName;
+
+  /// Alone in a sheet, where it must say it is loading or unavailable instead of
+  /// hiding as it does inside a form.
+  final bool standalone;
 
   @override
   State<AttendanceCard> createState() => _AttendanceCardState();
@@ -105,6 +146,16 @@ class _AttendanceCardState extends State<AttendanceCard> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.standalone && canManageAttendance && (_loading || _rates == null)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Center(
+          child: _loading
+              ? const CircularProgressIndicator()
+              : const Text('Attendance unavailable'),
+        ),
+      );
+    }
     if (!canManageAttendance || _loading || _rates == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     if (!_ready) {
@@ -296,8 +347,9 @@ class _SettleSalarySheetState extends State<SettleSalarySheet> {
     setState(() => _paying = true);
     try {
       final repo = FinanceRepo();
-      _accounts = await repo.expenseAccounts();
-      _categories = await repo.expenseCategories(isActive: true);
+      final clinic = _preview?['clinic']?.toString();
+      _accounts = await repo.expenseAccounts(clinic: clinic);
+      _categories = await repo.expenseCategories(isActive: true, clinic: clinic);
       _category ??= _categories.where((c) => RegExp('salar', caseSensitive: false).hasMatch(c.name)).firstOrNull?.id;
     } catch (e) {
       if (mounted) SnackbarService.showError(context, message: errorText(e));

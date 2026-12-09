@@ -8,6 +8,7 @@ import '../../modules/Login/presentation/view/login_view.dart';
 import '../Network/shared.dart';
 import '../utils/network_connection.dart';
 import 'api_constants.dart';
+import 'clinic_scope.dart';
 import 'api_interceptor.dart';
 import 'api_model.dart';
 
@@ -59,6 +60,7 @@ class ApiHandler {
     authInterceptor.setDio(_dio);
 
     _dio.interceptors.addAll([
+      ClinicScopeInterceptor(),
       LoggingInterceptor(),
       authInterceptor,
       RetryInterceptor(dio: _dio),
@@ -218,6 +220,7 @@ class ApiHandler {
     await CacheHelper.removeData(key: 'id');
     await CacheHelper.removeData(key: 'domain');
     await CacheHelper.removeData(key: 'capabilities');
+    await CacheHelper.removeData(key: 'activeClinic');
   }
 
   // Update base URL dynamically

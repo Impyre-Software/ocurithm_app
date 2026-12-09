@@ -4,6 +4,22 @@ import '../../Main/presentation/views/drawer.dart';
 import '../utils/app_style.dart';
 import '../utils/colors.dart';
 
+/// A strip a parent puts above the screen's body (the super admin's clinic picker).
+class ClinicBarScope extends InheritedWidget {
+  const ClinicBarScope({super.key, required this.bar, required super.child});
+
+  final Widget bar;
+
+  static Widget wrap(BuildContext context, Widget body) {
+    final scope = context.dependOnInheritedWidgetOfExactType<ClinicBarScope>();
+    if (scope == null) return body;
+    return Column(children: [scope.bar, Expanded(child: body)]);
+  }
+
+  @override
+  bool updateShouldNotify(ClinicBarScope oldWidget) => true;
+}
+
 class CustomScaffold extends StatelessWidget {
   final Widget body;
   final String title;
@@ -57,7 +73,7 @@ class CustomScaffold extends StatelessWidget {
                 ),
           ),
           drawer: CustomDrawer(),
-          body: body),
+          body: ClinicBarScope.wrap(context, body)),
     );
   }
 }
