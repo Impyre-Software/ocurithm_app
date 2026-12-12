@@ -244,10 +244,12 @@ class _SaveReasonSheetState extends State<_SaveReasonSheet> {
                     style: TextStyle(fontSize: 13.sp, color: Colors.grey),
                   ),
                 ),
-                Text(
-                  'Add-ons: $_addOns EGP',
-                  style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
-                ),
+                // No prices without `viewSaveReasonPrices` (cycle 7), so no total.
+                if (widget.reasons.any((reason) => reason.price != null))
+                  Text(
+                    'Add-ons: $_addOns EGP',
+                    style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+                  ),
               ],
             ),
             SizedBox(height: 12.h),

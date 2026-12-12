@@ -35,6 +35,9 @@ class AppointmentCubit extends Bloc<AppointmentEvent, AppointmentState> {
     on<SelectDateEvent>(_onSelectDate);
     on<SelectBranchEvent>(_onSelectBranch);
     on<SelectDoctorEvent>(_onSelectDoctor);
+    on<SelectFilterOptionEvent>((event, emit) => emit(event.isSource
+        ? state.copyWith(selectedSource: event.option)
+        : state.copyWith(selectedExaminationType: event.option)));
     on<SearchChangedEvent>(_onSearchChanged);
     on<RefreshAppointmentsEvent>(_onRefreshAppointments);
     on<LocalUpdateAppointmentStatusEvent>(_onLocalUpdateStatus);
@@ -108,6 +111,8 @@ class AppointmentCubit extends Bloc<AppointmentEvent, AppointmentState> {
         branch: event.branch ?? state.selectedBranch?.id,
         doctor: event.doctor ?? state.selectedDoctor?.id,
         search: event.search ?? state.search,
+        examinationType: state.selectedExaminationType?.id,
+        source: state.selectedSource?.id,
       );
 
       final grouped = AppointmentHelper.groupAppointmentsByTimeSlot(

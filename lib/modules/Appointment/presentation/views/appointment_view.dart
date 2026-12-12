@@ -35,7 +35,10 @@ class AppointmentView extends StatelessWidget {
             // backend rejects a reorder payload spanning more than one
             // doctor — so this is only reachable once the doctor filter
             // narrows the list to a single doctor.
-            if (state.selectedDoctor?.id != null)
+            // A filtered list is only part of the queue, so it can't be reordered.
+            if (state.selectedDoctor?.id != null &&
+                state.selectedExaminationType == null &&
+                state.selectedSource == null)
               manageCapability(
                 capability: 'editAppointmentsReceptionist',
                 child: IconButton(

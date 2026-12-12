@@ -11,7 +11,12 @@ abstract class AppointmentRepo {
   Future<BranchesModel> getAllBranches();
 
   Future<AppointmentModel> getAllAppointment(
-      {DateTime? date, String? branch, String? doctor, String? search});
+      {DateTime? date,
+      String? branch,
+      String? doctor,
+      String? search,
+      String? examinationType,
+      String? source});
 
   /// Fetches an appointment fresh by id, rather than relying on a
   /// potentially-stale object carried over from a list fetched earlier.

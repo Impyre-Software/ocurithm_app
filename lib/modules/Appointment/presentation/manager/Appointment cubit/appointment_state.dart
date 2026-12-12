@@ -26,6 +26,9 @@ extension AppointmentUiStateX on AppointmentState {
   bool get isEditSuccess => status == AppointmentUiState.editSuccess;
 }
 
+/// A picked entry of a filter list.
+typedef FilterOption = ({String id, String name});
+
 @immutable
 class AppointmentState {
   final AppointmentUiState status;
@@ -33,6 +36,8 @@ class AppointmentState {
   final DateTime selectedDate;
   final branch.Branch? selectedBranch;
   final Doctor? selectedDoctor;
+  final FilterOption? selectedExaminationType;
+  final FilterOption? selectedSource;
   final String search;
   final model.AppointmentModel? appointments;
   final Map<String, List<model.Appointment>>? groupedAppointments;
@@ -47,6 +52,8 @@ class AppointmentState {
     DateTime? selectedDate,
     this.selectedBranch,
     this.selectedDoctor,
+    this.selectedExaminationType,
+    this.selectedSource,
     this.search = '',
     this.appointments,
     this.groupedAppointments,
@@ -62,6 +69,8 @@ class AppointmentState {
     DateTime? selectedDate,
     Object? selectedBranch = _sentinel,
     Object? selectedDoctor = _sentinel,
+    Object? selectedExaminationType = _sentinel,
+    Object? selectedSource = _sentinel,
     String? search,
     model.AppointmentModel? appointments,
     Map<String, List<model.Appointment>>? groupedAppointments,
@@ -80,6 +89,12 @@ class AppointmentState {
       selectedDoctor: selectedDoctor == _sentinel
           ? this.selectedDoctor
           : selectedDoctor as Doctor?,
+      selectedExaminationType: selectedExaminationType == _sentinel
+          ? this.selectedExaminationType
+          : selectedExaminationType as FilterOption?,
+      selectedSource: selectedSource == _sentinel
+          ? this.selectedSource
+          : selectedSource as FilterOption?,
       search: search ?? this.search,
       appointments: appointments ?? this.appointments,
       groupedAppointments: groupedAppointments ?? this.groupedAppointments,

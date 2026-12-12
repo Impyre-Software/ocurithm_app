@@ -61,6 +61,8 @@ class AppointmentRepoImpl implements AppointmentRepo {
     String? branch,
     String? doctor,
     String? search,
+    String? examinationType,
+    String? source,
   }) async {
     try {
       Map<String, dynamic> query = {
@@ -73,6 +75,8 @@ class AppointmentRepoImpl implements AppointmentRepo {
         if (doctor != null) "doctor": doctor,
         if (branch != null) "branch": branch,
         if (search != null && search.isNotEmpty) "search": search,
+        if (examinationType != null) "examinationType": examinationType,
+        if (source != null) "source": source,
         "pagination": false
       };
 
@@ -129,12 +133,20 @@ class AppointmentRepoImpl implements AppointmentRepo {
         if (refund != null) "refund": refund,
       };
 
-      final response = await _apiHandler.put<Appointment>(
-        '${ApiConstants.appointments}/$id',
-        data: data,
-        cancelKey: 'editAppointment',
-        fromJson: (json) => Appointment.fromJson(json),
-      );
+      // Check-in has its own route and permission (cycle 7).
+      final response = action == 'arrive'
+          ? await _apiHandler.post<Appointment>(
+              '${ApiConstants.appointments}/$id/arrive',
+              data: {if (payment != null) "payment": payment},
+              cancelKey: 'editAppointment',
+              fromJson: (json) => Appointment.fromJson(json),
+            )
+          : await _apiHandler.put<Appointment>(
+              '${ApiConstants.appointments}/$id',
+              data: data,
+              cancelKey: 'editAppointment',
+              fromJson: (json) => Appointment.fromJson(json),
+            );
 
       if (response.success && response.data != null) {
         return response.data!;

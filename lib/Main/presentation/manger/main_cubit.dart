@@ -38,7 +38,10 @@ import '../../../core/utils/app_style.dart';
 import '../../../core/utils/capability_keys.dart';
 import '../../../modules/Appointment/presentation/views/appointment_view.dart';
 import '../../../modules/Clinics/presentation/views/clinic_view.dart';
-import '../../../modules/Dashboard/presentation/views/dashboard_view.dart';
+import '../../../modules/Dashboard/presentation/views/accounting_dashboard_view.dart';
+import '../../../modules/Dashboard/presentation/views/analytics_dashboard_view.dart';
+import '../../../modules/Dashboard/presentation/views/daily_stats_view.dart';
+import '../../../modules/Dashboard/presentation/views/no_dashboard_view.dart';
 import '../../../modules/Doctor/presentation/views/Doctor Dashboard/presentation/views/doctor_view.dart';
 import '../../../modules/Login/presentation/view/login_view.dart';
 import '../../../modules/Medicine/presentation/views/medicine_view.dart';
@@ -137,9 +140,22 @@ class MainCubit extends Cubit<MainState> {
     const Map<String, List<_DrawerEntry>> groupStructure = {
       "dashboard": [
         _DrawerEntry(
-          title: "Dashboard",
-          page: DashboardView(),
+          title: "Daily Stats",
+          page: DailyStatsView(),
           icon: "assets/icons/dashboard.svg",
+          anyOf: [CapabilityKeys.viewDailyStats],
+        ),
+        _DrawerEntry(
+          title: "Dashboard",
+          page: AnalyticsDashboardView(),
+          icon: "assets/icons/dashboard.svg",
+          anyOf: [CapabilityKeys.viewDashboard],
+        ),
+        _DrawerEntry(
+          title: "Accounting Dashboard",
+          page: AccountingDashboardView(),
+          icon: "assets/icons/dashboard.svg",
+          anyOf: [CapabilityKeys.viewAccountingDashboard],
         ),
       ],
       "Patient Management": [
@@ -383,7 +399,20 @@ class MainCubit extends Cubit<MainState> {
       String groupName = groupEntry.key;
       List<DrawerItem> groupItems = [];
 
-      for (final entry in groupEntry.value) {
+      // Someone with no dashboard still needs a first screen.
+      final entries = groupName == "dashboard" &&
+              !capabilities.contains(CapabilityKeys.manageCapability) &&
+              !groupEntry.value.any((e) => e.anyOf.any(capabilities.contains))
+          ? const [
+              _DrawerEntry(
+                title: "Home",
+                page: NoDashboardView(),
+                icon: "assets/icons/dashboard.svg",
+              ),
+            ]
+          : groupEntry.value;
+
+      for (final entry in entries) {
         final bool hasAccess = entry.anyOf.isEmpty ||
             entry.anyOf.any(capabilities.contains) ||
             capabilities.contains(CapabilityKeys.manageCapability);

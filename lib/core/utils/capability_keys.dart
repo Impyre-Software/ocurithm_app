@@ -60,6 +60,15 @@ class CapabilityKeys {
   static const String editAppointmentsDoctor = 'editAppointmentsDoctor';
   static const String applyDiscounts = 'applyDiscounts';
 
+  static const String collectPayments = 'collectPayments';
+  static const String arriveAppointments = 'arriveAppointments';
+  static const String viewSaveReasonPrices = 'viewSaveReasonPrices';
+
+  // Dashboards (cycle 7)
+  static const String viewDailyStats = 'viewDailyStats';
+  static const String viewDashboard = 'viewDashboard';
+  static const String viewAccountingDashboard = 'viewAccountingDashboard';
+
   // Examinations
   static const String showExaminations = 'showExaminations';
   static const String manageExaminations = 'manageExaminations';
@@ -171,6 +180,12 @@ class CapabilityKeys {
     addAppointments,
     editAppointmentsReceptionist,
     applyDiscounts,
+    collectPayments,
+    arriveAppointments,
+    viewSaveReasonPrices,
+    viewDailyStats,
+    viewDashboard,
+    viewAccountingDashboard,
     editAppointmentsDoctor,
     showExaminations,
     manageExaminations,

@@ -1,3 +1,4 @@
+import '../../../../Billing/data/models/billing_models.dart';
 import 'package:flutter/material.dart';
 import '../../../../Billing/presentation/views/bill_page.dart';
 import '../../../../Billing/presentation/widgets/billing_widgets.dart';
@@ -91,6 +92,7 @@ class _OneExaminationViewState extends State<OneExaminationView> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => _DeleteExaminationDialog(
+        preview: actionsCubit.examinationRepo.deletePreview(widget.id),
         onDelete: (password) =>
             actionsCubit.deleteExamination(widget.id, password: password),
       ),
@@ -109,7 +111,9 @@ class _OneExaminationViewState extends State<OneExaminationView> {
 /// Delete confirmation that asks for the user's own password. Wording mirrors
 /// web's confirmation (PatientDetails.tsx).
 class _DeleteExaminationDialog extends StatefulWidget {
-  const _DeleteExaminationDialog({required this.onDelete});
+  const _DeleteExaminationDialog({required this.preview, required this.onDelete});
+
+  final Future<Map<String, dynamic>> preview;
 
   /// Runs the delete; resolves to null on success, otherwise the error to show.
   final Future<String?> Function(String password) onDelete;
@@ -125,6 +129,29 @@ class _DeleteExaminationDialogState extends State<_DeleteExaminationDialog> {
   bool _isDeleting = false;
   String? _error;
 
+  /// Settled with its source: the API refuses until the settlement is voided.
+  bool _settled = false;
+  String? _warning;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.preview.then((preview) {
+      if (!mounted) return;
+      final refund = preview['refundAmount'] as num? ?? 0;
+      setState(() {
+        _settled = preview['settledWithSource'] == true;
+        _warning = _settled
+            ? 'This visit is already settled with its source. Void the settlement first.'
+            : refund > 0
+                ? '${formatMoney(refund)} paid will be refunded.'
+                : null;
+      });
+    }).catchError((_) {
+      // The delete itself still says why when it is refused.
+    });
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -133,7 +160,7 @@ class _DeleteExaminationDialogState extends State<_DeleteExaminationDialog> {
 
   Future<void> _submit() async {
     final password = _controller.text;
-    if (password.isEmpty || _isDeleting) return;
+    if (password.isEmpty || _isDeleting || _settled) return;
 
     setState(() {
       _isDeleting = true;
@@ -166,7 +193,12 @@ class _DeleteExaminationDialogState extends State<_DeleteExaminationDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-              "This will soft-delete the examination and its related data from normal views."),
+              "This deletes the examination and its appointment, and closes the visit's bill."),
+          if (_warning != null) ...[
+            const SizedBox(height: 8),
+            Text(_warning!,
+                style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+          ],
           const SizedBox(height: 16),
           TextField(
             controller: _controller,
@@ -204,8 +236,9 @@ class _DeleteExaminationDialogState extends State<_DeleteExaminationDialog> {
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: _controller,
           builder: (context, value, _) => TextButton(
-            onPressed:
-                _isDeleting || value.text.isEmpty ? null : () => _submit(),
+            onPressed: _isDeleting || _settled || value.text.isEmpty
+                ? null
+                : () => _submit(),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
             child: _isDeleting
                 ? const SizedBox(
