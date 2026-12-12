@@ -124,6 +124,48 @@ class _AttendanceCardState extends State<AttendanceCard> {
     }
   }
 
+  /// Confirms one mark with its time: now by default, or earlier when it was not
+  /// recorded in time (cycle 7 item 7).
+  Future<void> _mark(String action, String title) async {
+    final now = DateTime.now();
+    var chosen = now;
+    var changed = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialog) => AlertDialog(
+          title: Text(title),
+          content: OutlinedButton.icon(
+            icon: const Icon(Icons.schedule),
+            label: Text(DateFormat('d MMM yyyy, HH:mm').format(chosen)),
+            onPressed: () async {
+              final picked = await _pick(chosen);
+              if (picked == null || !dialogContext.mounted) return;
+              setDialog(() {
+                chosen = picked;
+                changed = true;
+              });
+            },
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Confirm')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    if (changed && chosen.isAfter(DateTime.now())) {
+      SnackbarService.showError(context, message: 'The time cannot be in the future.');
+      return;
+    }
+    await _run(() => _repo.mark(widget.userId, action, at: changed ? chosen : null));
+  }
+
   Future<void> _fix(Map<String, dynamic> day) async {
     final checkIn = DateTime.tryParse('${day['checkIn']}')?.toLocal();
     final checkOut = DateTime.tryParse('${day['checkOut']}')?.toLocal();
@@ -204,19 +246,19 @@ class _AttendanceCardState extends State<AttendanceCard> {
                 Chip(label: Text(labels[_state] ?? _state)),
                 if (_state == 'out' || _state == 'done')
                   FilledButton(
-                      onPressed: _busy ? null : () => _run(() => _repo.mark(widget.userId, 'check-in')),
+                      onPressed: _busy ? null : () => _mark('check-in', 'Check in'),
                       child: const Text('Check in')),
                 if (_state == 'in') ...[
                   OutlinedButton(
-                      onPressed: _busy ? null : () => _run(() => _repo.mark(widget.userId, 'break-start')),
+                      onPressed: _busy ? null : () => _mark('break-start', 'Start break'),
                       child: const Text('Start break')),
                   FilledButton(
-                      onPressed: _busy ? null : () => _run(() => _repo.mark(widget.userId, 'check-out')),
+                      onPressed: _busy ? null : () => _mark('check-out', 'Check out'),
                       child: const Text('Check out')),
                 ],
                 if (_state == 'break')
                   FilledButton(
-                      onPressed: _busy ? null : () => _run(() => _repo.mark(widget.userId, 'break-end')),
+                      onPressed: _busy ? null : () => _mark('break-end', 'End break'),
                       child: const Text('End break')),
               ],
             ),

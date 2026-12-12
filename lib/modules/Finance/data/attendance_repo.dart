@@ -29,8 +29,12 @@ class AttendanceRepo {
   }
 
   /// `check-in`, `check-out`, `break-start` or `break-end`.
-  Future<void> mark(String userId, String action) =>
-      _post('attendance/$userId/$action', const {}, 'Could not record that').then((_) {});
+  /// [at] is sent only when a time other than now was chosen (cycle 7).
+  Future<void> mark(String userId, String action, {DateTime? at}) => _post(
+          'attendance/$userId/$action',
+          {if (at != null) 'at': at.toUtc().toIso8601String()},
+          'Could not record that')
+      .then((_) {});
 
   Future<Map<String, dynamic>> days(String userId, String from, String to) =>
       _get('attendance/$userId', {'from': from, 'to': to}, 'Could not load the days');

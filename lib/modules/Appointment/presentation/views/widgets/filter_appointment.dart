@@ -4,10 +4,14 @@ import 'package:ocurithm/core/widgets/manage_capabilities.dart';
 
 import '../../../../../core/utils/app_style.dart';
 import '../../../../../core/utils/colors.dart';
+import '../../../../../core/utils/capability_keys.dart';
+import '../../../../../core/utils/capability_services.dart';
 import '../../../../../core/widgets/DropdownPackage.dart';
 import '../../../../../core/widgets/height_spacer.dart';
 import '../../../../../core/widgets/my_line.dart';
 import '../../../../../core/widgets/width_spacer.dart';
+import '../../../../Examination Type/data/repos/examination_type_repo_impl.dart';
+import '../../../../Finance/data/finance_repo.dart';
 import '../../manager/Appointment cubit/appointment_cubit.dart';
 
 filterAppointment(BuildContext context, AppointmentCubit cubit) {
@@ -36,6 +40,80 @@ class _filterAppointmentDataState extends State<filterAppointmentData> {
     super.initState();
     widget.cubit.add(GetBranchesEvent());
     widget.cubit.add(GetDoctorsEvent());
+    _types = _canFilter(const [
+      CapabilityKeys.manageExaminationTypes,
+      CapabilityKeys.manageExaminations,
+    ])
+        ? _loadTypes()
+        : null;
+    _loadSources();
+  }
+
+  Future<List<FilterOption>>? _types;
+  Future<List<FilterOption>>? _sources;
+  String? _sourcesClinic;
+
+  /// The filter is offered to those who can already read the list behind it.
+  bool _canFilter(List<String> capabilities) => [
+        ...capabilities,
+        CapabilityKeys.addAppointments,
+        CapabilityKeys.editAppointmentsReceptionist,
+        CapabilityKeys.manageCapability,
+      ].any(CapabilityServices.hasCapability);
+
+  Future<List<FilterOption>> _loadTypes() async {
+    final result = await ExaminationTypeRepoImpl().getAllExaminationTypes();
+    return [
+      for (final type in result.examinationTypes ?? [])
+        if (type.id != null) (id: type.id!, name: type.name ?? ''),
+    ];
+  }
+
+  /// Sources belong to a clinic: a super admin names it by picking a branch.
+  void _loadSources() {
+    if (!_canFilter(const [
+      CapabilityKeys.showAppointmentSources,
+      CapabilityKeys.manageAppointmentSources,
+    ])) {
+      return;
+    }
+    _sourcesClinic = widget.cubit.selectedBranch?.clinic?.id;
+    _sources = FinanceRepo().sources(clinic: _sourcesClinic).then(
+        (items) => [for (final item in items) (id: item.id, name: item.name)]);
+  }
+
+  Widget _optionFilter(Future<List<FilterOption>>? future, String hint,
+      FilterOption? selected, {bool isSource = false}) {
+    if (future == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return FutureBuilder<List<FilterOption>>(
+      future: future,
+      builder: (context, snapshot) {
+        final options = snapshot.data ?? const <FilterOption>[];
+        if (snapshot.hasError || (options.isEmpty && selected == null)) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 15),
+          child: DropdownItem(
+            radius: 30,
+            color: theme.brightness == Brightness.dark ? theme.canvasColor : Colorz.white,
+            isShadow: true,
+            iconData: Icon(Icons.arrow_drop_down_circle, color: Colorz.primaryColor),
+            items: options,
+            selectedValue: selected?.name,
+            hintText: hint,
+            itemAsString: (item) => item.name.toString(),
+            onItemSelected: (item) {
+              if (item != "Not Found") {
+                widget.cubit.add(SelectFilterOptionEvent(item, isSource: isSource));
+              }
+            },
+            isLoading: snapshot.connectionState == ConnectionState.waiting,
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -47,8 +125,12 @@ class _filterAppointmentDataState extends State<filterAppointmentData> {
       onTap: () {
         WidgetsBinding.instance.focusManager.primaryFocus?.unfocus();
       },
-      child: BlocBuilder<AppointmentCubit, AppointmentState>(
+      child: BlocConsumer<AppointmentCubit, AppointmentState>(
         bloc: widget.cubit,
+        listener: (context, state) {
+          final clinic = state.selectedBranch?.clinic?.id;
+          if (clinic != _sourcesClinic) setState(_loadSources);
+        },
         builder: (context, state) => Container(
           // height: MediaQuery.sizeOf(context).height * 0.4,
           // width: MediaQuery.sizeOf(context).width,
@@ -150,7 +232,8 @@ class _filterAppointmentDataState extends State<filterAppointmentData> {
                 ),
               ),
               const HeightSpacer(size: 15),
-
+              _optionFilter(_types, 'Select Examination Type', state.selectedExaminationType),
+              _optionFilter(_sources, 'Select Source', state.selectedSource, isSource: true),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 child: Row(
@@ -166,6 +249,8 @@ class _filterAppointmentDataState extends State<filterAppointmentData> {
                         onPressed: () {
                           widget.cubit.add(SelectDoctorEvent(null));
                           widget.cubit.add(SelectBranchEvent(null));
+                          widget.cubit.add(SelectFilterOptionEvent(null));
+                          widget.cubit.add(SelectFilterOptionEvent(null, isSource: true));
                           widget.cubit.add(GetAppointmentsEvent());
                           Navigator.pop(context);
                         },
