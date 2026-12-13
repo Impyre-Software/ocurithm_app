@@ -21,16 +21,41 @@ class AttendanceRepo {
     throw Exception(result.message ?? fallback);
   }
 
-  /// `out`, `in`, `break` or `done`.
-  Future<String> state(String userId) async {
+  /// Today's `state` (`out`, `in`, `break` or `done`) and the session's `branch`.
+  Future<Map<String, dynamic>> today(String userId) async {
     final data = await _get('attendance/today', {'users': userId}, 'Could not load attendance');
     final states = (data['states'] as Map?) ?? const {};
-    return ((states[userId] as Map?)?['state'] ?? 'out').toString();
+    return Map<String, dynamic>.from((states[userId] as Map?) ?? const {});
+  }
+
+  /// The `branches` a person can be checked in at, and the `default` one.
+  Future<Map<String, dynamic>> branches(String userId) =>
+      _get('attendance/$userId/branches', null, 'Could not load the branches');
+
+  Future<Map<String, dynamic>> report(String from, String to, String? branch) => _get(
+      'attendance/report',
+      {'from': from, 'to': to, if (branch != null) 'branch': branch},
+      'Could not load the report');
+
+  Future<String> reportCsv(String from, String to, String? branch) async {
+    final result = await _api.get<String>('attendance/report/export',
+        queryParameters: {'from': from, 'to': to, if (branch != null) 'branch': branch},
+        fromJson: (json) => json.toString());
+    if (result.success == true && result.data != null) return result.data!;
+    throw Exception(result.message ?? 'Could not export');
   }
 
   /// `check-in`, `check-out`, `break-start` or `break-end`.
-  Future<void> mark(String userId, String action) =>
-      _post('attendance/$userId/$action', const {}, 'Could not record that').then((_) {});
+  /// [at] is sent only when a time other than now was chosen (cycle 7).
+  /// [branch] is where a check-in's session is worked.
+  Future<void> mark(String userId, String action, {DateTime? at, String? branch}) => _post(
+          'attendance/$userId/$action',
+          {
+            if (at != null) 'at': at.toUtc().toIso8601String(),
+            if (branch != null) 'branch': branch,
+          },
+          'Could not record that')
+      .then((_) {});
 
   Future<Map<String, dynamic>> days(String userId, String from, String to) =>
       _get('attendance/$userId', {'from': from, 'to': to}, 'Could not load the days');
@@ -42,13 +67,26 @@ class AttendanceRepo {
     if (result.success != true) throw Exception(result.message ?? 'Could not save the day');
   }
 
+  Future<void> setBranch(String id, String branch) async {
+    final result = await _api.patch<dynamic>('attendance/days/$id',
+        data: {'branch': branch}, fromJson: (json) => json ?? true);
+    if (result.success != true) throw Exception(result.message ?? 'Could not change the branch');
+  }
+
   Future<void> deleteDay(String id) async {
     final result = await _api.delete<dynamic>('attendance/days/$id', fromJson: (json) => json ?? true);
     if (result.success != true) throw Exception(result.message ?? 'Could not delete the day');
   }
 
-  Future<Map<String, dynamic>> preview(String userId, String from, String to) =>
-      _get('attendance/$userId/settlement-preview', {'from': from, 'to': to},
+  Future<Map<String, dynamic>> preview(String userId, String from, String to,
+          {num? approvedOvertimeHours}) =>
+      _get(
+          'attendance/$userId/settlement-preview',
+          {
+            'from': from,
+            'to': to,
+            if (approvedOvertimeHours != null) 'approvedOvertimeHours': approvedOvertimeHours,
+          },
           'Could not load the period');
 
   Future<void> settle(String userId, Map<String, dynamic> body) =>

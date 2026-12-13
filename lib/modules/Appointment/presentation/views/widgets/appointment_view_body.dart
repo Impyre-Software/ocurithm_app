@@ -899,6 +899,14 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
       CapabilityServices.hasCapability(CapabilityKeys.editAppointmentsReceptionist) ||
       CapabilityServices.hasCapability(CapabilityKeys.manageBillings);
 
+  bool get _canCheckIn =>
+      CapabilityServices.hasCapability(CapabilityKeys.arriveAppointments) ||
+      CapabilityServices.hasCapability(CapabilityKeys.manageCapability);
+
+  bool get _canEditAsReceptionist =>
+      CapabilityServices.hasCapability(CapabilityKeys.editAppointmentsReceptionist) ||
+      CapabilityServices.hasCapability(CapabilityKeys.manageCapability);
+
   Future<void> _openBill(Appointment appointment, AppointmentCubit cubit) async {
     final changed = await Get.to<bool>(() => BillPage(
           appointmentId: appointment.id.toString(),
@@ -910,9 +918,9 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
   /// Payment badge, and View bill / Collect / Refund, under the status.
   List<Widget> _buildBillingRow(Appointment appointment, AppointmentCubit cubit) {
     final billing = appointment.billing;
-    if (billing == null || !_canViewBill) return const [];
+    final canCollect = canCollectPayments();
+    if (billing == null || !(_canViewBill || canCollect)) return const [];
     final lifecycle = AppointmentLifecycleStatus.fromString(appointment.status);
-    final preArrival = lifecycle.canArrive;
 
     return [
       const SizedBox(height: 8),
@@ -929,7 +937,9 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
               label: Text(
                   '${appointment.source!.name}${appointment.source!.sourceCollects ? ' · source pays' : ''}'),
             ),
-          if (_canHandleMoney && billing.amountDue > 0 && !preArrival)
+          if (canCollect &&
+              billing.amountDue > 0 &&
+              lifecycle != AppointmentLifecycleStatus.cancelled)
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
               onPressed: _collecting.contains(billing.id)
@@ -941,26 +951,27 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
                   : const Icon(Icons.payments_outlined, size: 16),
               label: Text('Collect ${formatMoney(billing.amountDue)}'),
             ),
-          if (canApplyDiscounts() && billing.isOpen)
+          if (_canViewBill && canApplyDiscounts() && billing.isOpen)
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
               onPressed: () => _discount(appointment, cubit, billing),
               icon: const Icon(Icons.percent, size: 16),
               label: const Text('Discount'),
             ),
-          if (_canHandleMoney && billing.overpaid > 0)
+          if (_canViewBill && _canHandleMoney && billing.overpaid > 0)
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
               onPressed: () => _openBill(appointment, cubit),
               icon: const Icon(Icons.undo, size: 16),
               label: Text('Refund ${formatMoney(billing.overpaid)}'),
             ),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
-            onPressed: () => _openBill(appointment, cubit),
-            icon: const Icon(Icons.receipt_long_outlined, size: 16),
-            label: const Text('View bill'),
-          ),
+          if (_canViewBill)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+              onPressed: () => _openBill(appointment, cubit),
+              icon: const Icon(Icons.receipt_long_outlined, size: 16),
+              label: const Text('View bill'),
+            ),
         ],
       ),
     ];
@@ -1133,9 +1144,11 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
     final lifecycleStatus =
         AppointmentLifecycleStatus.fromString(appointment.status);
 
-    return manageCapability(
-      capability: CapabilityKeys.editAppointmentsReceptionist,
-      child: BlocBuilder<AppointmentCubit, AppointmentState>(
+    // Checking in is its own permission, so the row shows for either (cycle 7).
+    if (!_canEditAsReceptionist && !_canCheckIn) return const SizedBox.shrink();
+    final canEdit = _canEditAsReceptionist;
+
+    return BlocBuilder<AppointmentCubit, AppointmentState>(
         builder: (context, state) {
           final isThisAppointmentLoading =
               state.updatingAppointmentId == appointment.id.toString();
@@ -1158,16 +1171,18 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
               },
                   isFirst: true,
                   isLoading: isArriveLoading,
-                  isDisabled:
-                      isThisAppointmentLoading || !lifecycleStatus.canArrive),
+                  isDisabled: isThisAppointmentLoading ||
+                      !_canCheckIn ||
+                      !lifecycleStatus.canArrive),
               const WidthSpacer(size: 1),
               _buildActionButton(Icons.done, Colors.green, () {
                 _showActionDialog(
                     context, cubit, appointment, 'proceed', 'Proceed');
               },
                   isLoading: isProceedLoading,
-                  isDisabled:
-                      isThisAppointmentLoading || !lifecycleStatus.canProceed),
+                  isDisabled: isThisAppointmentLoading ||
+                      !canEdit ||
+                      !lifecycleStatus.canProceed),
               const WidthSpacer(size: 1),
               _buildActionButtonSvg(
                   "assets/icons/sand_watch.svg", Colorz.secondaryColor, () {
@@ -1190,16 +1205,18 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
                   onCancel: () {},
                 );
               },
-                  isDisabled:
-                      isThisAppointmentLoading || !lifecycleStatus.canDelay),
+                  isDisabled: isThisAppointmentLoading ||
+                      !canEdit ||
+                      !lifecycleStatus.canDelay),
               const WidthSpacer(size: 1),
               _buildActionButtonSvg(
                   "assets/icons/circle_half.svg", Colors.yellow.shade800, () {
                 _showActionDialog(context, cubit, appointment, 'late', 'Late');
               },
                   isLoading: isLateLoading,
-                  isDisabled:
-                      isThisAppointmentLoading || !lifecycleStatus.canLate),
+                  isDisabled: isThisAppointmentLoading ||
+                      !canEdit ||
+                      !lifecycleStatus.canLate),
               const WidthSpacer(size: 1),
               _buildActionButton(Icons.close, Colors.red, () {
                 _showActionDialog(
@@ -1207,13 +1224,13 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
               },
                   isLast: true,
                   isLoading: isCancelLoading,
-                  isDisabled:
-                      isThisAppointmentLoading || !lifecycleStatus.canCancel),
+                  isDisabled: isThisAppointmentLoading ||
+                      !canEdit ||
+                      !lifecycleStatus.canCancel),
             ],
           );
         },
-      ),
-    );
+      );
   }
 
   Widget _buildActionButton(IconData icon, Color color, VoidCallback onPressed,
@@ -1325,6 +1342,12 @@ class _ExpandableTimeSlotsState extends State<ExpandableTimeSlots> {
     // (the API refuses a check-in that leaves anything unpaid).
     final due = appointment.billing?.amountDue ?? 0;
     if (action == 'arrive' && due > 0) {
+      if (!canCollectPayments()) {
+        SnackbarService.showError(context,
+            message:
+                '${formatMoney(due)} is still due. Ask someone who can collect payments to check this patient in.');
+        return;
+      }
       // One id per opening: a retried check-in records the payment once.
       final requestId = newRequestId();
       showMoneySheet(

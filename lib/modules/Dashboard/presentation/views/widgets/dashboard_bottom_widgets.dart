@@ -94,7 +94,11 @@ class DashboardBottomWidgets extends StatelessWidget {
 
   Widget _buildStatusChart(List<AppointmentStatusDistribution> list, bool isDark) {
     // Sort
-    final sorted = List<AppointmentStatusDistribution>.from(list)..sort((a,b) => (b.count ?? 0).compareTo(a.count ?? 0));
+    // The top three (cycle 7 item 12).
+    final sorted = (List<AppointmentStatusDistribution>.from(list)
+          ..sort((a,b) => (b.count ?? 0).compareTo(a.count ?? 0)))
+        .take(3)
+        .toList();
     final maxVal = sorted.isNotEmpty ? (sorted.first.count ?? 1) : 1;
 
     return Column(

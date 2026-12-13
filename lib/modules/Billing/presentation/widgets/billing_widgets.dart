@@ -12,6 +12,11 @@ bool canViewBills() =>
     CapabilityServices.hasCapability(CapabilityKeys.viewBills) ||
     CapabilityServices.hasCapability(CapabilityKeys.manageBillings);
 
+/// Who may take money for a bill (cycle 7), with or without seeing bills.
+bool canCollectPayments() =>
+    CapabilityServices.hasCapability(CapabilityKeys.collectPayments) ||
+    CapabilityServices.hasCapability(CapabilityKeys.manageCapability);
+
 /// Who may give, change or remove a discount on a bill.
 bool canApplyDiscounts() =>
     CapabilityServices.hasCapability(CapabilityKeys.applyDiscounts) ||

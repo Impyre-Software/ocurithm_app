@@ -5,7 +5,16 @@ import '../../../data/models/dashboard_model.dart';
 class ExaminationTypesChart extends StatefulWidget {
   final List<ExaminationTypeDistribution>? distribution;
 
-  const ExaminationTypesChart({super.key, this.distribution});
+  /// The same chart draws the sources breakdown (cycle 7).
+  final String title;
+  final String subtitle;
+
+  const ExaminationTypesChart({
+    super.key,
+    this.distribution,
+    this.title = 'Examination Types',
+    this.subtitle = 'Most requested appointment types',
+  });
 
   @override
   State<ExaminationTypesChart> createState() => _ExaminationTypesChartState();
@@ -44,8 +53,8 @@ class _ExaminationTypesChartState extends State<ExaminationTypesChart> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text("Examination Types", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              Text("Most requested appointment types", style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey, fontSize: 12)),
+              Text(widget.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(widget.subtitle, style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey, fontSize: 12)),
             ],
           ),
         ),

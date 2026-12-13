@@ -29,6 +29,10 @@ abstract class ExaminationRepo {
   /// "Incorrect password").
   Future<void> deleteExamination(String id, {required String password});
 
+  /// What deleting it also removes (cycle 7): `refundAmount` and
+  /// `settledWithSource`.
+  Future<Map<String, dynamic>> deletePreview(String id);
+
   Future<SavedExaminationModel> getOneExamination(
       {required String appointmentId});
 

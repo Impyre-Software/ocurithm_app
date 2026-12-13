@@ -78,6 +78,7 @@ class _AttendanceCardState extends State<AttendanceCard> {
   final _repo = AttendanceRepo();
   PayRates? _rates;
   String _state = 'out';
+  String? _branchName;
   List<Map<String, dynamic>> _days = [];
   List<Map<String, dynamic>> _settlements = [];
   bool _loading = true;
@@ -98,11 +99,13 @@ class _AttendanceCardState extends State<AttendanceCard> {
         final now = DateTime.now();
         final from = FinanceRepo.day(now.subtract(const Duration(days: 13)));
         final results = await Future.wait([
-          _repo.state(widget.userId),
+          _repo.today(widget.userId),
           _repo.days(widget.userId, from, FinanceRepo.day(now)),
           _repo.settlements(widget.userId),
         ]);
-        _state = results[0] as String;
+        final today = results[0] as Map;
+        _state = (today['state'] ?? 'out').toString();
+        _branchName = (today['branch'] as Map?)?['name']?.toString();
         _days = ((results[1] as Map)['days'] as List).cast<Map<String, dynamic>>().reversed.toList();
         _settlements = results[2] as List<Map<String, dynamic>>;
       }
@@ -121,6 +124,113 @@ class _AttendanceCardState extends State<AttendanceCard> {
       if (mounted) SnackbarService.showError(context, message: errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Confirms one mark with its time: now by default, or earlier when it was not
+  /// recorded in time (cycle 7 item 7).
+  Future<void> _mark(String action, String title) async {
+    // A check-in also chooses where the session is worked (cycle 8).
+    var branches = <Map<String, dynamic>>[];
+    String? branch;
+    if (action == 'check-in') {
+      setState(() => _busy = true);
+      try {
+        final data = await _repo.branches(widget.userId);
+        branches = ((data['branches'] as List?) ?? const []).cast<Map<String, dynamic>>();
+        branch = data['default']?.toString();
+      } catch (e) {
+        if (mounted) SnackbarService.showError(context, message: errorText(e));
+        return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!mounted) return;
+    }
+    final now = DateTime.now();
+    var chosen = now;
+    var changed = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialog) => AlertDialog(
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (branches.isNotEmpty) ...[
+                DropdownButtonFormField<String>(
+                  initialValue: branch,
+                  isExpanded: true,
+                  hint: const Text('Choose a branch'),
+                  decoration: const InputDecoration(
+                      labelText: 'Branch', border: OutlineInputBorder()),
+                  items: branches
+                      .map((b) => DropdownMenuItem(
+                          value: '${b['id']}', child: Text('${b['name']}')))
+                      .toList(),
+                  onChanged: (value) => setDialog(() => branch = value),
+                ),
+                const SizedBox(height: 12),
+              ],
+              OutlinedButton.icon(
+                icon: const Icon(Icons.schedule),
+                label: Text(DateFormat('d MMM yyyy, HH:mm').format(chosen)),
+                onPressed: () async {
+                  final picked = await _pick(chosen);
+                  if (picked == null || !dialogContext.mounted) return;
+                  setDialog(() {
+                    chosen = picked;
+                    changed = true;
+                  });
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: branches.isNotEmpty && branch == null
+                    ? null
+                    : () => Navigator.pop(dialogContext, true),
+                child: const Text('Confirm')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    if (changed && chosen.isAfter(DateTime.now())) {
+      SnackbarService.showError(context, message: 'The time cannot be in the future.');
+      return;
+    }
+    await _run(() =>
+        _repo.mark(widget.userId, action, at: changed ? chosen : null, branch: branch));
+  }
+
+  Future<void> _changeBranch(Map<String, dynamic> day) async {
+    try {
+      final data = await _repo.branches(widget.userId);
+      if (!mounted) return;
+      final branches = ((data['branches'] as List?) ?? const []).cast<Map<String, dynamic>>();
+      final picked = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          title: Text('Branch on ${day['date']}'),
+          children: [
+            for (final b in branches)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(dialogContext, '${b['id']}'),
+                child: Text('${b['name']}'),
+              ),
+          ],
+        ),
+      );
+      if (picked != null) await _run(() => _repo.setBranch('${day['id']}', picked));
+    } catch (e) {
+      if (mounted) SnackbarService.showError(context, message: errorText(e));
     }
   }
 
@@ -201,22 +311,26 @@ class _AttendanceCardState extends State<AttendanceCard> {
               spacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Chip(label: Text(labels[_state] ?? _state)),
+                Chip(
+                    label: Text([
+                  labels[_state] ?? _state,
+                  if ((_state == 'in' || _state == 'break') && _branchName != null) _branchName!,
+                ].join(' · '))),
                 if (_state == 'out' || _state == 'done')
                   FilledButton(
-                      onPressed: _busy ? null : () => _run(() => _repo.mark(widget.userId, 'check-in')),
+                      onPressed: _busy ? null : () => _mark('check-in', 'Check in'),
                       child: const Text('Check in')),
                 if (_state == 'in') ...[
                   OutlinedButton(
-                      onPressed: _busy ? null : () => _run(() => _repo.mark(widget.userId, 'break-start')),
+                      onPressed: _busy ? null : () => _mark('break-start', 'Start break'),
                       child: const Text('Start break')),
                   FilledButton(
-                      onPressed: _busy ? null : () => _run(() => _repo.mark(widget.userId, 'check-out')),
+                      onPressed: _busy ? null : () => _mark('check-out', 'Check out'),
                       child: const Text('Check out')),
                 ],
                 if (_state == 'break')
                   FilledButton(
-                      onPressed: _busy ? null : () => _run(() => _repo.mark(widget.userId, 'break-end')),
+                      onPressed: _busy ? null : () => _mark('break-end', 'End break'),
                       child: const Text('End break')),
               ],
             ),
@@ -232,11 +346,16 @@ class _AttendanceCardState extends State<AttendanceCard> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text('${day['date']}'),
-                  subtitle: Text('${_hm(checkIn)} → ${checkOut == null ? 'open' : _hm(checkOut)}'
+                  subtitle: Text('${(day['branch'] as Map?)?['name'] ?? 'Unassigned'} · '
+                      '${_hm(checkIn)} → ${checkOut == null ? 'open' : _hm(checkOut)}'
                       ' · ${(day['breaks'] as List?)?.length ?? 0} break(s)'),
                   trailing: settled
                       ? const Chip(label: Text('Paid'))
                       : Row(mainAxisSize: MainAxisSize.min, children: [
+                          IconButton(
+                              tooltip: 'Change branch',
+                              icon: const Icon(Icons.store_outlined),
+                              onPressed: _busy ? null : () => _changeBranch(day)),
                           IconButton(
                               icon: const Icon(Icons.edit_outlined),
                               onPressed: _busy ? null : () => _fix(day)),
@@ -250,14 +369,21 @@ class _AttendanceCardState extends State<AttendanceCard> {
               const Divider(height: 24),
               Text('Settlements', style: theme.textTheme.titleSmall),
               ..._settlements.map((row) {
-                final expense = row['expense'] as Map?;
-                final status = expense?['status']?.toString();
+                final expenses =
+                    ((row['expenses'] as List?) ?? const []).cast<Map<String, dynamic>>();
                 return ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text('${row['from']} → ${row['to']} · ${formatMoney(row['total'] as num?)}'),
-                  subtitle: Text([expense?['expenseNumber'], status].where((x) => x != null).join(' · ')),
-                  trailing: status == 'approved'
+                  subtitle: Text(expenses
+                      .map((e) => [
+                            e['branchName'],
+                            e['expenseNumber'],
+                            formatMoney(e['total'] as num?),
+                            e['status'],
+                          ].where((x) => x != null).join(' · '))
+                      .join('\n')),
+                  trailing: expenses.any((e) => e['status'] == 'approved')
                       ? null
                       : TextButton(
                           onPressed: _busy ? null : () => _run(() => _repo.cancelSettlement('${row['id']}')),
@@ -300,6 +426,8 @@ class _SettleSalarySheetState extends State<SettleSalarySheet> {
   List<ExpenseCategory> _categories = [];
   String? _account;
   String? _category;
+  List<Map<String, dynamic>> _branches = [];
+  int _splitRequest = 0;
   final _approved = TextEditingController();
   final _note = TextEditingController();
 
@@ -337,10 +465,28 @@ class _SettleSalarySheetState extends State<SettleSalarySheet> {
       _preview = await _repo.preview(
           widget.userId, FinanceRepo.day(_range.start), FinanceRepo.day(_range.end));
       _approved.clear();
+      _splitRequest++;
+      _branches = _branchesOf(_preview);
     } catch (e) {
       _error = errorText(e);
     }
     if (mounted) setState(() => _loading = false);
+  }
+
+  List<Map<String, dynamic>> _branchesOf(Map<String, dynamic>? preview) =>
+      ((preview?['branches'] as List?) ?? const []).cast<Map<String, dynamic>>();
+
+  /// The server shares the approved overtime between the branches.
+  Future<void> _splitAgain() async {
+    final request = ++_splitRequest;
+    try {
+      final preview = await _repo.preview(
+          widget.userId, FinanceRepo.day(_range.start), FinanceRepo.day(_range.end),
+          approvedOvertimeHours: _approvedHours);
+      if (mounted && request == _splitRequest) setState(() => _branches = _branchesOf(preview));
+    } catch (_) {
+      // The total below stays right; the branch lines keep their last figures.
+    }
   }
 
   Future<void> _openPayment() async {
@@ -425,8 +571,8 @@ class _SettleSalarySheetState extends State<SettleSalarySheet> {
                 enabled: !settled,
                 title: Text('${day['date']}  ${_hm(checkIn)} → ${_hm(checkOut)}'),
                 subtitle: Text(day['incomplete'] == true
-                    ? 'No check-out'
-                    : '${_hours(_n(day['hours']))}'
+                    ? '${day['branchName']} · No check-out'
+                    : '${day['branchName']} · ${_hours(_n(day['hours']))}'
                         '${_n(day['overtimeHours']) > 0 ? ' · overtime ${_hours(_n(day['overtimeHours']))}' : ''}'
                         ' · break ${_n(day['breakMinutes']).round()} min'),
                 trailing: settled ? const Text('Paid') : null,
@@ -440,6 +586,16 @@ class _SettleSalarySheetState extends State<SettleSalarySheet> {
             _line('Calculated overtime', _hours(_calcOvertime)),
             _line('Base pay', formatMoney(_n(_salary['baseAmount']))),
             _line('Calculated salary', formatMoney(_n(_salary['total'])), strong: true),
+            if (_branches.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(_paying ? 'By branch — one expense each' : 'By branch',
+                  style: theme.textTheme.titleSmall),
+              for (final part in _branches)
+                _line(
+                    '${part['branchName']} · ${_hours(_n(part['regularHours']))}'
+                    '${_n(part['calculatedOvertimeHours']) > 0 ? ' + ${_hours(_n(part['approvedOvertimeHours']))} overtime' : ''}',
+                    formatMoney(_n(part['total']))),
+            ],
             const SizedBox(height: 12),
             if (!_paying)
               FilledButton(
@@ -475,7 +631,10 @@ class _SettleSalarySheetState extends State<SettleSalarySheet> {
               TextField(
                 controller: _approved,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) {
+                  setState(() {});
+                  _splitAgain();
+                },
                 decoration: InputDecoration(
                     labelText: 'Approved overtime (hours, max ${_calcOvertime.toStringAsFixed(2)})',
                     hintText: '$_calcOvertime',
@@ -496,7 +655,11 @@ class _SettleSalarySheetState extends State<SettleSalarySheet> {
               ),
               FilledButton(
                 onPressed: _saving || _account == null || _category == null || _total <= 0 ? null : _record,
-                child: Text(_saving ? 'Saving…' : 'Create salary expense'),
+                child: Text(_saving
+                    ? 'Saving…'
+                    : _branches.length > 1
+                        ? 'Create ${_branches.length} salary expenses'
+                        : 'Create salary expense'),
               ),
             ],
           ],
@@ -510,7 +673,8 @@ class _SettleSalarySheetState extends State<SettleSalarySheet> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label),
+            Expanded(child: Text(label)),
+            const SizedBox(width: 8),
             Text(value, style: TextStyle(fontWeight: strong ? FontWeight.w700 : FontWeight.w500)),
           ],
         ),

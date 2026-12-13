@@ -31,7 +31,6 @@ import '../../modules/Clinics/presentation/manager/get_clinics_cubit/get_clinics
 import '../../modules/Clinics/presentation/manager/get_single_clinic_cubit/get_single_clinic_cubit.dart';
 import '../../modules/Dashboard/data/repos/dashboard_repo.dart';
 import '../../modules/Dashboard/data/repos/dashboard_repo_impl.dart';
-import '../../modules/Dashboard/presentation/manager/dashboard_cubit.dart';
 import '../../modules/Doctor/data/repos/doctor_repo.dart';
 import '../../modules/Doctor/data/repos/doctor_repo_impl.dart';
 import '../../modules/Doctor/presentation/manager/doctor_actions_cubit/doctor_actions_cubit.dart';
@@ -238,7 +237,6 @@ class ServiceLocator {
 
     ///Dashboard
     sl.registerLazySingleton<DashboardRepo>(() => DashboardRepoImpl());
-    sl.registerFactory(() => DashboardCubit(sl.call<DashboardRepo>()));
 
     ///Make Appointment
     sl.registerLazySingleton<MakeAppointmentRepo>(

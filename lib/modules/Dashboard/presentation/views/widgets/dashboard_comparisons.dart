@@ -11,55 +11,14 @@ class DashboardComparisons extends StatelessWidget {
     if (comparisons == null) return const SizedBox.shrink();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth > 800;
-        return Flex(
-          direction: isWide ? Axis.horizontal : Axis.vertical,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (isWide)
-              Expanded(
-                flex: 1,
-                child: _ComparisonCard(
-                  title: "Branches",
-                  subtitle: "Examinations by location",
-                  items: comparisons!.branches.map((e) => _ComparisonItem(e.branchName ?? "Unknown", e.examinationCount ?? 0)).toList(),
-                  color: Colors.deepOrange,
-                  isDark: isDark,
-                ),
-              )
-            else
-              _ComparisonCard(
-                title: "Branches",
-                subtitle: "Examinations by location",
-                items: comparisons!.branches.map((e) => _ComparisonItem(e.branchName ?? "Unknown", e.examinationCount ?? 0)).toList(),
-                color: Colors.deepOrange,
-                isDark: isDark,
-              ),
-            SizedBox(width: isWide ? 16 : 0, height: isWide ? 0 : 16),
-            if (isWide)
-              Expanded(
-                flex: 1,
-                child: _ComparisonCard(
-                  title: "Clinics",
-                  subtitle: "Examinations by clinic",
-                  items: comparisons!.clinics.map((e) => _ComparisonItem(e.clinicName ?? "Unknown", e.examinationCount ?? 0)).toList(),
-                  color: Colors.teal,
-                  isDark: isDark,
-                ),
-              )
-            else
-              _ComparisonCard(
-                title: "Clinics",
-                subtitle: "Examinations by clinic",
-                items: comparisons!.clinics.map((e) => _ComparisonItem(e.clinicName ?? "Unknown", e.examinationCount ?? 0)).toList(),
-                color: Colors.teal,
-                isDark: isDark,
-              ),
-          ],
-        );
-      }
+    return _ComparisonCard(
+      title: "Branches",
+      subtitle: "Examinations by location",
+      items: comparisons!.branches
+          .map((e) => _ComparisonItem(e.branchName ?? "Unknown", e.examinationCount ?? 0))
+          .toList(),
+      color: Colors.deepOrange,
+      isDark: isDark,
     );
   }
 }

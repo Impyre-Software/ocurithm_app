@@ -10,7 +10,8 @@ void main() {
     test('mirrors the backend list exactly', () {
       // apps/api/src/common/constants/capabilities.ts
       // 68 after cycle 4 (viewBills, accounting II, viewAuditLogs).
-      expect(CapabilityKeys.all.length, 68);
+      // 75 after cycle 7 (collect, arrive, reason prices, three dashboards).
+      expect(CapabilityKeys.all.length, 75);
     });
 
     test('rejects the historical typos that caused the drawer bug', () {

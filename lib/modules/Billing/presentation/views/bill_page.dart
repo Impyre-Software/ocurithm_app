@@ -283,7 +283,7 @@ class _BillPageState extends State<BillPage> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            if (_canHandleMoney && bill.isOpen && bill.balanceDue > 0)
+            if (canCollectPayments() && bill.isOpen && bill.balanceDue > 0)
               FilledButton.icon(
                 onPressed: _busy ? null : () => _collect(bill),
                 icon: const Icon(Icons.payments_outlined),

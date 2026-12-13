@@ -91,6 +91,9 @@ class PatientAppointment {
   /// cancellation reason while `Cancelled`, otherwise null.
   final String? statusReason;
 
+  /// `no_show` and the like, while `Cancelled`.
+  final String? cancellationCode;
+
   PatientAppointment({
     this.id,
     this.typeName,
@@ -102,6 +105,7 @@ class PatientAppointment {
     this.examinationId,
     this.actions = const [],
     this.statusReason,
+    this.cancellationCode,
   });
 
   factory PatientAppointment.fromJson(Map<String, dynamic> json) {
@@ -119,6 +123,9 @@ class PatientAppointment {
           : List<PatientAppointmentAction>.from(json['actions']
               .map((x) => PatientAppointmentAction.fromJson(x))),
       statusReason: _statusReasonFrom(json),
+      cancellationCode: json['cancellationReason'] is Map
+          ? json['cancellationReason']['code']?.toString()
+          : null,
     );
   }
 }

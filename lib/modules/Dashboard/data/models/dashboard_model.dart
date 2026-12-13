@@ -5,15 +5,7 @@ class DashboardModel {
     required this.operational,
     required this.analytics,
     required this.comparisons,
-    this.canSeeMoney = false,
-    this.branchSeries = const [],
   });
-
-  /// Whether the user may open the money section (cycle 6).
-  final bool canSeeMoney;
-
-  /// One entry per branch when the compare toggle is on.
-  final List<BranchSeries> branchSeries;
 
   final String? scope;
   final DateTime? generatedAt;
@@ -28,44 +20,9 @@ class DashboardModel {
       operational: json["operational"] == null ? null : Operational.fromJson(json["operational"]),
       analytics: json["analytics"] == null ? null : Analytics.fromJson(json["analytics"]),
       comparisons: json["comparisons"] == null ? null : Comparisons.fromJson(json["comparisons"]),
-      canSeeMoney: json["canSeeMoney"] == true,
-      branchSeries: json["branchSeries"] == null
-          ? []
-          : List<BranchSeries>.from(
-              (json["branchSeries"] as List).map((x) => BranchSeries.fromJson(x))),
     );
   }
 
-}
-
-/// One branch's today and period figures, for the compare view.
-class BranchSeries {
-  BranchSeries({
-    required this.branchName,
-    required this.todayTotal,
-    required this.examined,
-    required this.cancelled,
-    required this.examinations,
-  });
-
-  final String branchName;
-  final num todayTotal;
-  final num examined;
-  final num cancelled;
-  final num examinations;
-
-  factory BranchSeries.fromJson(Map<String, dynamic> json) {
-    final today = json["today"] as Map<String, dynamic>? ?? const {};
-    final byStatus = today["byStatus"] as Map<String, dynamic>? ?? const {};
-    final trend = json["examinationsTrend"] as List? ?? const [];
-    return BranchSeries(
-      branchName: json["branchName"]?.toString() ?? '',
-      todayTotal: today["total"] ?? 0,
-      examined: byStatus["examined"] ?? 0,
-      cancelled: byStatus["cancelled"] ?? 0,
-      examinations: trend.fold<num>(0, (sum, x) => sum + ((x as Map)["count"] ?? 0)),
-    );
-  }
 }
 
 class Analytics {
@@ -76,6 +33,8 @@ class Analytics {
     required this.cancellationRate,
     required this.examinationTypeDistribution,
     required this.appointmentStatusDistribution,
+    this.examinationSourceDistribution = const [],
+    this.examinationsWithoutSource = 0,
   });
 
   final Period? period;
@@ -85,8 +44,21 @@ class Analytics {
   final List<ExaminationTypeDistribution> examinationTypeDistribution;
   final List<AppointmentStatusDistribution> appointmentStatusDistribution;
 
+  /// Sources in the shape of the types, so one chart draws both (cycle 7).
+  final List<ExaminationTypeDistribution> examinationSourceDistribution;
+  final num examinationsWithoutSource;
+
   factory Analytics.fromJson(Map<String, dynamic> json){
     return Analytics(
+      examinationSourceDistribution: ((json["examinationSourceDistribution"] as List?) ?? [])
+          .map((x) => ExaminationTypeDistribution(
+                typeId: x["sourceId"],
+                typeName: x["sourceName"],
+                count: x["count"],
+                percentage: x["percentage"],
+              ))
+          .toList(),
+      examinationsWithoutSource: json["examinationsWithoutSource"] ?? 0,
       period: json["period"] == null ? null : Period.fromJson(json["period"]),
       examinationsTrend: json["examinationsTrend"] == null ? [] : List<ExaminationsTrend>.from(json["examinationsTrend"]!.map((x) => ExaminationsTrend.fromJson(x))),
       completionRate: json["completionRate"] == null ? null : TionRate.fromJson(json["completionRate"]),

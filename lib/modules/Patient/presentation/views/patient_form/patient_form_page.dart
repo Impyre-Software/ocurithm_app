@@ -1,3 +1,4 @@
+import '../widgets/patient_appointments_card.dart';
 import 'dart:developer';
 
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
@@ -564,6 +565,8 @@ class _PatientFormViewState extends State<PatientFormView> {
                   ],
                 ),
                 const SizedBox(height: 24),
+                if (widget.mode != PatientFormMode.add && widget.patientId != null)
+                  PatientAppointmentsCard(patientId: widget.patientId!),
                 _buildExaminationsList(theme),
               ],
             ),
@@ -933,6 +936,8 @@ class _PatientFormViewState extends State<PatientFormView> {
               const HeightSpacer(size: 20),
               Divider(color: theme.dividerColor),
               const HeightSpacer(size: 20),
+              if (widget.mode != PatientFormMode.add && widget.patientId != null)
+                PatientAppointmentsCard(patientId: widget.patientId!),
               _buildExaminationsList(theme),
             ]
           ],

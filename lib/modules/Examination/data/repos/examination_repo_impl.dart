@@ -57,6 +57,19 @@ class ExaminationRepoImpl implements ExaminationRepo {
   }
 
   @override
+  Future<Map<String, dynamic>> deletePreview(String id) async {
+    final response = await _apiHandler.get<Map<String, dynamic>>(
+      "${ApiConstants.examination}/$id/delete-preview",
+      options: _getOptions(),
+      fromJson: (json) => Map<String, dynamic>.from(json),
+    );
+    if (!response.success || response.data == null) {
+      throw Exception(response.message ?? 'Failed to check the examination');
+    }
+    return response.data!;
+  }
+
+  @override
   Future<void> deleteExamination(String id, {required String password}) async {
     final response = await _apiHandler.delete(
       "${ApiConstants.examination}/$id",

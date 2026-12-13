@@ -98,3 +98,11 @@ class LocalUpdateAppointmentBillingEvent extends AppointmentEvent {
 
   LocalUpdateAppointmentBillingEvent({required this.id, required this.billing});
 }
+
+/// Examination type and source filters (cycle 7 item 3); null clears one.
+class SelectFilterOptionEvent extends AppointmentEvent {
+  final FilterOption? option;
+  final bool isSource;
+
+  SelectFilterOptionEvent(this.option, {this.isSource = false});
+}

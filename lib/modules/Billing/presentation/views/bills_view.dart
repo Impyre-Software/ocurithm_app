@@ -6,10 +6,11 @@ import '../../../../core/widgets/scaffold_style.dart';
 import '../../data/models/billing_models.dart';
 import '../../data/repos/billing_repo.dart';
 import '../widgets/billing_widgets.dart';
+import '../widgets/money_tiles.dart';
 import 'bill_page.dart';
 
 /// Accounting → Bills: every appointment bill, with the same filter's totals
-/// (billed, discounts, collected, refunded, outstanding) on top. Opens on today.
+/// (billed, collected, refunded, net collected) on top. Opens on today.
 class BillsView extends StatefulWidget {
   const BillsView({super.key});
 
@@ -105,28 +106,6 @@ class _BillsViewState extends State<BillsView> {
     _reload();
   }
 
-  Widget _tile(String label, String value, {Color? color}) {
-    final theme = Theme.of(context);
-    return Container(
-      width: 150,
-      margin: const EdgeInsets.only(right: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.dividerColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor)),
-          const SizedBox(height: 4),
-          Text(value, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: color)),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -143,21 +122,7 @@ class _BillsViewState extends State<BillsView> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            SizedBox(
-              height: 72,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  _tile('Billed (${_summary.count})', formatMoney(_summary.billed)),
-                  _tile('Collected', formatMoney(_summary.collected),
-                      color: Colors.green.shade600),
-                  _tile('Outstanding', formatMoney(_summary.outstanding),
-                      color: _summary.outstanding > 0 ? Colors.orange.shade800 : null),
-                  _tile('Discounts', formatMoney(_summary.discounts)),
-                  _tile('Refunded', formatMoney(_summary.refunded)),
-                ],
-              ),
-            ),
+            IncomeTiles(totals: _summary),
             const SizedBox(height: 12),
             TextField(
               controller: _search,
