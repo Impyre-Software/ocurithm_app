@@ -4,6 +4,7 @@ import '../../../modules/Finance/presentation/appointment_sources_view.dart';
 import '../../../modules/Finance/presentation/clinic_scoped.dart';
 import '../../../modules/Finance/presentation/branch_money_views.dart';
 import '../../../modules/Finance/presentation/accounting_report_view.dart';
+import '../../../modules/Finance/presentation/attendance_report_view.dart';
 import '../../../modules/Finance/presentation/employees_view.dart';
 import '../../../modules/Finance/presentation/expense_categories_view.dart';
 import '../../../modules/Finance/presentation/expenses_view.dart';
@@ -356,6 +357,13 @@ class MainCubit extends Cubit<MainState> {
             CapabilityKeys.showTransactions
           ],
           keywords: ["money", "cash", "drawer", "report"],
+        ),
+        _DrawerEntry(
+          title: "Attendance Report",
+          page: ClinicScoped(title: 'Attendance Report', child: AttendanceReportView()),
+          icon: "assets/icons/branch.svg",
+          anyOf: [CapabilityKeys.manageAttendance, CapabilityKeys.manageCapability],
+          keywords: ["attendance", "hours", "overtime", "salary", "branch"],
         ),
         _DrawerEntry(
           title: "Accounting Report",
